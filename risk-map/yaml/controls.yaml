@@ -284,8 +284,7 @@ controls:
         checks. It is also distinct from {{controlToolServerSupplyChainIntegrity}},
         which gates the acquisition, installation, and update of tool-server software
         before it is deployed; this control does not cover the provenance of
-        tool-server software. Showing that this control was enforced depends on the records
-        described above being committed and retained under {{controlAuditTrailCompleteness}}.
+        tool-server software.
     category: controlsInfrastructure
     personas:
       - personaPlatformProvider
@@ -779,8 +778,6 @@ controls:
         from {{controlInterComponentTransportSecurity}}, which authenticates, encrypts, and
         integrity-protects the channels between components; this control isolates the
         compute and memory that hold the workload and does not itself protect those channels.
-        Showing that this control was enforced depends on the records described above being committed and
-        retained under {{controlAuditTrailCompleteness}}.
     category: controlsInfrastructure
     personas:
       - personaPlatformProvider
@@ -1203,9 +1200,7 @@ controls:
         {{controlResourceAuthorizationEnforcement}} (authorization decision and enforcement),
         and {{controlToolServerSupplyChainIntegrity}} and {{controlToolServerVetting}}
         (tool-server software and provider admission); this control checks only that the
-        principal is still the registered one. Showing that this control was enforced
-        depends on its audit telemetry being committed and retained under
-        {{controlAuditTrailCompleteness}}.
+        principal is still the registered one.
     category: controlsInfrastructure
     personas:
       - personaPlatformProvider
@@ -1348,42 +1343,17 @@ controls:
     title: Agent Capability Negotiation Control
     description:
       - >
-        Validate the tools and capabilities an agent acquires through runtime negotiation
-        against an approved policy, including that each is the approved version, before they
-        become reachable, preventing advertised capabilities from silently expanding the
-        agent's reach. The objective is a governed admission decision.
+        Before a tool or capability an agent acquires through runtime negotiation becomes reachable, validate it against an approved policy, including that it is the approved version, so advertised capabilities cannot silently expand the agent's reach. Acquiring a capability is a governed admission decision, not a side effect of connecting to an endpoint.
       - >
         Apply this control at the handshake boundary, where an agent binds the tools exposed
         by a remote tooling or shared-service endpoint.
     guidance:
       - >
-        Evaluate admission against an allowlist binding each approved capability's identity
-        to the digest of its approved version, as pinned under
-        {{controlThirdPartyCapabilityAdmission}}. Do not expose (fail closed) a capability
-        outside the approved set or whose identity or digest does not match its pin; route it
-        to that control's re-approval, not inline approval. Re-evaluate on renegotiation so a
-        changed set is re-admitted, not inherited. Record each expose-or-withhold decision
-        with the offered identity and digest, the pin relied on, the requesting principal and
-        session, and the time.
+        Evaluate admission against an allowlist binding each approved capability's identity to the digest of its approved version, as pinned under {{controlThirdPartyCapabilityAdmission}}. Fail closed: do not expose a capability that is outside the approved set or whose identity or digest does not match its pin, and route it to that control's re-approval rather than approving it inline. Re-evaluate on renegotiation so a changed set is re-admitted, not inherited. Record each expose-or-withhold decision with the offered identity and digest, the pin relied on, the requesting principal and session, and the time.
       - >
-        Remote tooling and shared-service endpoints include, for example, an MCP or A2A tool
-        server. Capabilities have the scope the admission control named below gives them:
-        tools, prompts, and instruction templates, each checked when offered during
-        negotiation. A prompt or instruction template delivered outside negotiation is covered
-        only by that control's admission and re-approval.
+        Remote tooling and shared-service endpoints include, for example, an MCP or A2A tool server. Capabilities are tools, prompts, and instruction templates, as scoped by the admission control named below; each is checked when offered during negotiation. A prompt or instruction template delivered outside negotiation is covered only by that control's admission and re-approval.
       - >
-        This control is the runtime enforcement point. {{controlThirdPartyCapabilityAdmission}}
-        admits, pins, and re-approves; this control enforces that pin at each handshake,
-        re-admitting per session so an approved provider cannot silently expand its reach
-        mid-session. A change to an approved capability's description, schema or declared
-        metadata alters the digest, is not exposed, and triggers that control's re-approval. A
-        behavior change behind an unchanged description is caught only by the periodic and
-        trigger-driven re-review under {{controlToolServerVetting}}. It is distinct from
-        {{controlAgentPluginPermissions}}, the static least-privilege upper bound enforced
-        here; {{controlAgentPluginUserControl}}, which gates user approval of data-altering
-        actions; and {{controlAgentInventoryManagement}}, the lifecycle authority over which
-        endpoints may exist. Showing that this control enforced the pin depends on the records
-        described above being committed and retained under {{controlAuditTrailCompleteness}}.
+        Distinct from {{controlThirdPartyCapabilityAdmission}} (admitting, pinning, and re-approving the capability set): this control enforces that pin at each handshake, re-admitting per session so an approved provider cannot silently expand its reach mid-session. A change to an approved capability's description, schema, or declared metadata alters the digest, so the capability is not exposed and that control's re-approval is triggered. A behavior change behind an unchanged description is caught only by the periodic and trigger-driven re-review under {{controlToolServerVetting}}. Distinct from {{controlAgentPluginPermissions}} (the least-privilege upper bound on agent tools and actions, enforced here), {{controlAgentPluginUserControl}} (user approval of actions that alter user data or act on the user's behalf), and {{controlAgentInventoryManagement}} (which endpoints may exist). Evidence that this control enforced the pin depends on the records above being committed and retained under {{controlAuditTrailCompleteness}}.
     category: controlsApplication
     personas:
       - personaAgenticProvider
@@ -1412,72 +1382,18 @@ controls:
     title: Component Identity Authentication
     description:
       - >
-        Establish a distinct, authenticatable identity for each agent and each tool-serving
-        endpoint, whether remote or locally exposed, ensuring that a principal acting in or
-        on behalf of an AI system is authenticated before it is trusted and cannot be
-        impersonated. The objective is that every non-human claimant presents a unique
-        principal identifier with a verifiable authenticator bound to it, which the
-        verifier confirms at connection time.
+        Establish a distinct, authenticatable identity for each agent and each tool-serving endpoint, whether remote or locally exposed, ensuring that a principal acting in or on behalf of an AI system is authenticated before it is trusted and cannot be impersonated. Every non-human claimant presents a unique principal identifier with a verifiable authenticator bound to it, which the verifier confirms at connection time.
     guidance:
       - >
-        Issue a unique principal identifier per agent or tool endpoint rather than reusing
-        a shared service account, and bind it to a verifiable authenticator — a workload
-        credential, a signed identity document, or a client certificate — so a counterparty
-        can confirm the principal before exchanging instructions or data. Authenticate
-        at connection time rather than inferring identity from a hostname,
-        port, or co-location; a shared, ambient, or network-address-derived identity
-        does not satisfy this control. Record each authenticate-pass or authenticate-fail
-        decision with the claimed principal identifier, the counterparty, the authenticator and
-        trust anchor relied on, and the time.
+        Issue a unique principal identifier per agent or tool endpoint rather than reusing a shared service account, and bind it to a verifiable authenticator (a workload credential, a signed identity document, or a client certificate) so a counterparty can confirm the principal before exchanging instructions or data. Authenticate at connection time rather than inferring identity from a hostname, port, or co-location; a shared, ambient, or network-address-derived identity does not satisfy this control. Record each authenticate-pass or authenticate-fail decision with the claimed principal identifier, the counterparty, the authenticator and trust anchor relied on, and the time.
       - >
-        Authentication strength and credential lifetime should be proportionate to the
-        principal's authority and blast radius: higher-privilege agents and side-effecting
-        tool endpoints warrant stronger authenticators and shorter-lived credentials,
-        while low-impact, read-only endpoints may accept lighter-weight authentication.
-        Implementers may satisfy the intent with SPIFFE/SVID workload identities, OAuth
-        client-credential or token-exchange flows, mutual TLS with per-principal certificates,
-        hardware-attested identities, or equivalent mechanisms; the control requires that
-        a distinct principal be authenticated, not any particular cryptographic scheme.
+        Authentication strength and credential lifetime should be proportionate to the principal's authority and blast radius: higher-privilege agents and side-effecting tool endpoints warrant stronger authenticators and shorter-lived credentials, while low-impact, read-only endpoints may accept lighter-weight authentication. Implementers may satisfy the intent with SPIFFE/SVID workload identities, OAuth client-credential or token-exchange flows, mutual TLS with per-principal certificates, hardware-attested identities, or equivalent mechanisms; no particular cryptographic scheme is required.
       - >
-        This control applies equally to agent-to-tool, agent-to-agent, and orchestrator-to-agent
-        paths, independent of wire protocol (for example MCP, A2A, or vendor SDKs) or
-        deployment form (remote or locally exposed). A locally exposed tool server is
-        not implicitly trusted for binding to localhost; it is authenticated like any
-        other endpoint.
+        This control applies equally to agent-to-tool, agent-to-agent, and orchestrator-to-agent paths, independent of wire protocol (for example MCP, A2A, or vendor SDKs) or deployment form (remote or locally exposed). A locally exposed tool server, such as one bound to localhost, is authenticated like any other endpoint, not trusted because it is local.
       - >
-        This control is distinct from {{controlAgentInventoryManagement}} (the lifecycle
-        registry of which agents are authorized to exist), {{controlComponentIdentityProvenance}}
-        (which verifies at each invocation that the counterparty is still the currently
-        registered, non-revoked principal for its role: current standing, not identity
-        establishment), {{controlAgentIntegrityManagement}} (which
-        attests that a running agent matches its registered configuration), and {{controlAgentCredentialIsolation}}
-        (which scopes issued credentials to a tenant): those answer whether a principal
-        is registered, unmodified, and tenant-scoped, while this control establishes the
-        authenticatable principal that makes those questions answerable. It is also distinct
-        from {{controlInterComponentTransportSecurity}}, which protects the channel —
-        transport security can authenticate an endpoint key but does not establish that
-        the endpoint is a distinct, named principal. Per-principal authenticators, including
-        per-principal client certificates, are this control's; the certificates that secure
-        the transport channel itself are that control's. It is also distinct from
-        {{controlAuthenticationSchemeHardening}}, which decides which schemes and credential
-        types are acceptable, while this control authenticates a principal under an accepted scheme.
-        It is distinct from {{controlFederatedUserAuthentication}}, which authenticates human
-        users through a federated identity provider; this control authenticates non-human
-        principals.
+        Distinct from {{controlAgentInventoryManagement}} (which agents are authorized to exist), {{controlComponentIdentityProvenance}} (whether, at each invocation, the callee is still the registered, non-revoked principal for its role), {{controlAgentIntegrityManagement}} (whether a running agent matches its registered configuration), and {{controlAgentCredentialIsolation}} (tenant scoping of issued credentials): those answer whether a principal is registered, unmodified, and tenant-scoped, and this control establishes the authenticated principal those questions are asked about. Distinct from {{controlInterComponentTransportSecurity}} (the channel): transport security can authenticate an endpoint key but does not establish a distinct, named principal. Per-principal authenticators, including per-principal client certificates, belong to this control; certificates that secure the channel itself belong to that control. Distinct from {{controlAuthenticationSchemeHardening}} (which schemes and credential types are acceptable): this control authenticates a principal under an accepted scheme. Distinct from {{controlFederatedUserAuthentication}} (human users through a federated identity provider): this control authenticates non-human principals.
       - >
-        This control is closest to {{controlComponentIdentityRegistration}}, which enrolls
-        a component as a recognized, revocable client of the authorization server and
-        issues no credential or authenticator (its client identifier is the record of
-        enrollment). This control owns issuance: it issues the
-        unique principal identifier, binds the verifiable authenticator to it, and verifies
-        that authenticator at connection time. Where an enrollment protocol returns
-        credentials during registration, issuing them is this control's function exercised
-        at enrollment. The two hold independently — a principal can be authenticated against
-        a trust anchor that never enrolled it as a client of any authorization server (for
-        example an mTLS peer presenting a per-principal certificate chained to a trusted
-        CA), and an enrolled component still presents an unverified credential until this
-        control checks it at connect time. Showing that this control was enforced depends on
-        the records described above being committed and retained under {{controlAuditTrailCompleteness}}.
+        Closest to {{controlComponentIdentityRegistration}} (enrollment as a recognized, revocable client of the authorization server, with no credential or authenticator issued; its client identifier is the record of enrollment). This control issues the unique principal identifier, binds the verifiable authenticator to it, and verifies that authenticator at connection time. Where an enrollment protocol returns credentials during registration, issuing them is this control's function, exercised at enrollment. The two hold independently: a principal can be authenticated against a trust anchor that never enrolled it as a client of any authorization server (for example an mTLS peer presenting a per-principal certificate chained to a trusted CA), and an enrolled component's credential stays unverified until this control checks it at connection time.
     category: controlsInfrastructure
     personas:
       - personaPlatformProvider
@@ -1513,12 +1429,7 @@ controls:
     category: controlsInfrastructure
     description:
       - >
-        Ensure that when one component acts on behalf of another, the authority exercised is
-        carried by a verifiable delegated-authorization grant that names the original
-        principal, is scoped to the requested action, and can be re-evaluated independently at
-        each intermediary in the chain. The objective is an end-to-end handoff with auditable
-        provenance and scope, preventing an intermediary from silently broadening or
-        impersonating the authority it was given.
+        Ensure that when one component acts on behalf of another, the authority exercised is carried by a verifiable delegated-authorization grant that names the original principal, is scoped to the requested action, and can be re-evaluated independently at each intermediary in the chain. The delegation chain is auditable end to end: the grant's provenance and scope can be checked at every hop, so an intermediary cannot silently broaden or impersonate the authority it was given.
     guidance:
       - >
         Favor a standards-based delegated-authorization framework (for example OAuth 2.0 token
@@ -1534,18 +1445,7 @@ controls:
         {{ref:rfc-8693-token-exchange}}, {{ref:rfc-6749-oauth2}}, and
         {{ref:nist-sp-800-162-abac}}.
       - >
-        This control is distinct from {{controlAgentPluginPermissions}} (bounds delegated
-        authority to the intersection of the agent's and caller's permissions),
-        {{controlAgentCredentialIsolation}} (keeps credentials within a tenant boundary),
-        {{controlInterComponentTransportSecurity}} (protects the channel the grant rides
-        over), and {{controlComponentIdentityProvenance}} (attests that the callee is the
-        registered principal). Those assume a trustworthy grant exists; this control
-        establishes the grant and its per-hop verifiability. It is also distinct from
-        {{controlDelegatedAuthorityConfinement}}, which requires authority to be re-minted for
-        each hop's recipient rather than forwarded. The two are independent: a chain can
-        re-mint at every hop yet issue grants that cannot be independently re-evaluated at each
-        intermediary. Showing that this control was enforced depends on the records described
-        above being committed and retained under {{controlAuditTrailCompleteness}}.
+        Distinct from {{controlAgentPluginPermissions}} (bounding delegated authority to the intersection of agent and caller permissions), {{controlAgentCredentialIsolation}} (tenant scoping of credentials), {{controlInterComponentTransportSecurity}} (the channel), and {{controlComponentIdentityProvenance}} (whether the callee is the registered principal): those assume a trustworthy grant exists; this control establishes the grant and its per-hop verifiability. Distinct from {{controlDelegatedAuthorityConfinement}} (re-minting authority for each hop's recipient rather than forwarding it). The two are independent: a chain can re-mint at every hop yet issue grants that cannot be independently re-evaluated at each intermediary.
     personas:
       - personaAgenticProvider
       - personaApplicationDeveloper
@@ -1594,11 +1494,7 @@ controls:
     category: controlsApplication
     description:
       - >
-        Establish the identity of human users by delegating authentication to a trusted
-        external identity provider. The objective is to ground every user-initiated
-        session in a verifiable identity issued by an authoritative provider, giving
-        downstream authorization, delegation, and audit decisions a trustworthy principal
-        to act on.
+        Establish the identity of human users by delegating authentication to a trusted external identity provider. Every user session then rests on a verifiable identity that authorization, delegation, and audit decisions can rely on.
       - >
         This control governs authentication of human users at the application boundary.
     guidance:
@@ -1613,30 +1509,14 @@ controls:
         with the user principal, the issuing provider, the audience checked, the validation
         result relied on, and the time.
       - >
-        The protocol used and the deployment form (browser redirect, device-code flow,
-        remote tooling such as MCP servers) are implementation attributes.
+        The protocol and deployment form (browser redirect, device-code flow, remote tooling such as MCP servers) are implementation choices.
       - >
         Delegating authentication to an established provider reduces the application's
         exposure to credential-handling weaknesses (credential storage, password reset
         flows, multi-factor enrollment) and lets the application inherit the provider's
         identity assurance and session-management posture.
       - >
-        This control is distinct from {{controlApplicationAccessManagement}}, which governs
-        authorization and resource governance once a principal is established — this
-        control answers "who is the human user" while access management answers "what
-        is this principal allowed to do." It is also distinct from the machine-to-machine
-        identity controls: {{controlComponentIdentityAuthentication}}, which authenticates
-        non-human component and agent principals; {{controlComponentIdentityProvenance}},
-        which verifies at invocation time that a caller is the currently registered
-        principal for its role; and {{controlAgentCredentialIsolation}}, which scopes agent
-        credentials to a tenant. It is also distinct from
-        {{controlAuthenticationSchemeHardening}}, which governs which authentication schemes
-        and credential types are acceptable under policy, while this control performs the
-        federated authentication of the human user. Those controls assume a separate user-identity origin where
-        a human initiates the request, which this control supplies. Where an agent acts on a user's behalf, the user identity established
-        here is the authority that delegation controls such as {{controlAgentPluginPermissions}}
-        narrow against. Showing that this control was enforced depends on the records described above being
-        committed and retained under {{controlAuditTrailCompleteness}}.
+        Distinct from {{controlApplicationAccessManagement}} (what an established principal may do): this control establishes who the human user is. Distinct from the machine-to-machine identity controls {{controlComponentIdentityAuthentication}} (authenticating component and agent principals), {{controlComponentIdentityProvenance}} (whether, at invocation time, a callee is the currently registered principal for its role), and {{controlAgentCredentialIsolation}} (tenant scoping of agent credentials); those controls assume the separate user identity this control supplies. Distinct from {{controlAuthenticationSchemeHardening}} (which authentication schemes and credential types are acceptable): this control performs the federated authentication of the human user. Where an agent acts on a user's behalf, delegation controls such as {{controlAgentPluginPermissions}} narrow against the user identity established here.
     personas:
       - personaApplicationDeveloper
       - personaAgenticProvider
@@ -1664,11 +1544,7 @@ controls:
     category: controlsApplication
     description:
       - >
-        Ensure that each component participating in flows mediated by an authorization
-        server — agents, remote tool servers, and shared-service endpoints — is enrolled
-        as a recognized, revocable client of that authorization server, and that only a
-        component authorized to exist can be enrolled, ensuring the authorization server
-        can name and revoke every such client it serves.
+        Ensure that each component participating in flows mediated by an authorization server (agents, remote tool servers, and shared-service endpoints) is enrolled as a recognized, revocable client of that authorization server, and that only a component authorized to exist can be enrolled. The authorization server can then name and revoke every client it serves.
       - >
         This control governs enrollment only: whether a component is a known client of the
         authorization server, the role that recognition is scoped to, and whether it has
@@ -1689,40 +1565,11 @@ controls:
         with the requesting component, the initial access credential or software statement and
         inventory entry relied on, the client identity enrolled, and the time.
       - >
-        This control should follow least-privilege and zero-trust posture: a component's
-        registered identity scopes the credentials it can be issued, and every enrollment,
-        ahead of time or at runtime, should be gated on the component first being authorized
-        to exist (its inventory entry), so that an unregistered or decommissioned component
-        cannot obtain a usable client identity.
+        Apply least privilege and zero trust: a component's registered identity scopes the credentials it can be issued, and every enrollment, ahead of time or at runtime, should be gated on the component first being authorized to exist (its inventory entry), so that an unregistered or decommissioned component cannot obtain a usable client identity.
       - >
-        This control is distinct from {{controlAgentInventoryManagement}},
-        which is the governance registry of what is authorized to exist (registration
-        consumes that authority, it does not replace it); from {{controlComponentIdentityProvenance}},
-        which verifies at each invocation that the counterparty is still the currently
-        registered, non-revoked principal (enrollment and its revocation are the standing
-        that check reads);
-        from {{controlAgentCredentialIsolation}}, which scopes issued credentials to tenant
-        boundaries; and from {{controlInterComponentTransportSecurity}}, which protects
-        the channel those credentials travel over. Registration enrolls the client and issues
-        no credential or authenticator; the client identifier returned at enrollment (for
-        example a DCR client_id) is the record of enrollment, not a principal identifier or
-        authenticator. Those controls bound, attest, and transport the identity
-        that {{controlComponentIdentityAuthentication}} issues.
+        Distinct from {{controlAgentInventoryManagement}} (what is authorized to exist, an authority registration consumes rather than replaces), {{controlComponentIdentityProvenance}} (whether, at each invocation, the callee is still the registered, non-revoked principal; enrollment and its revocation are the standing that check reads), {{controlAgentCredentialIsolation}} (tenant scoping of issued credentials), and {{controlInterComponentTransportSecurity}} (the channel credentials travel over). Those controls bound, attest, and transport the identity that {{controlComponentIdentityAuthentication}} issues.
       - >
-        This control is closest to {{controlComponentIdentityAuthentication}}:
-        registration is the enrollment that makes a component a known, revocable client
-        of the authorization server and issues no credential or authenticator, while that
-        control issues the unique principal identifier, binds the verifiable authenticator
-        to it, and verifies it at connection time. The client identifier returned at
-        enrollment (for example a DCR client_id) is the enrollment record; where enrollment
-        also returns a credential, issuing it is that control's function exercised at
-        enrollment. Registration applies only to components in flows mediated
-        by an authorization server; a principal outside such flows is covered by that
-        control alone. The two hold independently — a component can be authenticated against
-        a trust anchor it was never registered into (for example a per-principal certificate
-        chained to a trusted CA), and an enrolled component's credential stays unverified
-        at use until that control checks it. Showing that this control was enforced depends on
-        the records described above being committed and retained under {{controlAuditTrailCompleteness}}.
+        Closest to {{controlComponentIdentityAuthentication}} (issuing the unique principal identifier, binding the verifiable authenticator to it, and verifying it at connection time). Registration makes a component a known, revocable client of the authorization server and issues no credential or authenticator: the client identifier returned at enrollment (for example a DCR client_id) is the enrollment record, not a principal identifier or authenticator. Where enrollment also returns a credential, issuing it is that control's function, exercised at enrollment. Registration applies only to components in flows mediated by an authorization server; a principal outside such flows is covered by that control alone. The two hold independently: a component can be authenticated against a trust anchor it was never registered into (for example a per-principal certificate chained to a trusted CA), and an enrolled component's credential stays unverified at use until that control checks it.
     personas:
       - personaApplicationDeveloper
       - personaAgenticProvider
@@ -1764,45 +1611,12 @@ controls:
         subject.
     guidance:
       - >
-        Establish authority afresh at each hop, for example through OAuth 2.0 Token Exchange
-        ({{ref:rfc-8693-token-exchange}}) or an equivalent per-hop issuance naming the
-        current acting party. Bind it to the current actor and audience-restrict it to the
-        intended recipient (resource indicators, {{ref:rfc-8707-resource-indicators}}),
-        rather than forwarding or reusing a token issued for an earlier hop or presenting an
-        inbound token unchanged downstream. Reject token passthrough by default: a resource
-        accepts only tokens issued specifically for it and neither honors nor forwards tokens
-        minted for another audience. Carry original-caller and intermediate-actor identities
-        forward as an actor chain so downstream policy and audit can attribute an action to
-        the full delegation path. Because a compromised intermediary can truncate or misstate
-        the chain it presents, have the terminal resource validate the chain against the
-        expected delegation topology rather than trusting a self-consistent chain. Narrow
-        scope and lifetime at each issuance to what the hop needs. Where no central
-        authorization server exists, signed delegation assertions binding actor, audience,
-        scope, and chain position satisfy the intent.
+        Establish authority afresh at each hop, for example through OAuth 2.0 Token Exchange ({{ref:rfc-8693-token-exchange}}) or an equivalent per-hop issuance naming the current acting party. Bind it to the current actor and audience-restrict it to the intended recipient (resource indicators, {{ref:rfc-8707-resource-indicators}}), rather than forwarding or reusing a token issued for an earlier hop or presenting an inbound token unchanged downstream. Reject token passthrough by default: a resource accepts only tokens issued specifically for it and neither honors nor forwards tokens minted for another audience. Name the original caller and every intermediate actor in each issued credential (an actor chain, as in the RFC 8693 actor claim), so downstream policy and audit can attribute an action to the whole delegation path, not only to the original subject. A compromised intermediary can truncate or misstate the chain, so have the terminal resource validate it against the expected delegation topology rather than accept a self-consistent chain at face value. Narrow scope and lifetime at each issuance to what the hop needs. Where no central authorization server exists, signed delegation assertions binding actor, audience, scope, and chain position satisfy the intent.
       - >
         Recipient-bound authority means a credential captured or over-scoped at one hop
         cannot be replayed for broader authority downstream.
       - >
-        This control governs how authority propagates across hops. It is distinct from
-        {{controlDelegatedAuthorizationIntegrity}}, which requires the grant to be verifiable
-        and independently re-evaluable at each intermediary; this one requires re-minting per
-        hop rather than forwarding. The two are independent — a system can re-mint at every
-        hop yet issue grants that cannot be independently re-evaluated (satisfying this
-        control but not that one). It is distinct from
-        {{controlSenderConstrainedCredentials}}, which makes one credential hard to replay
-        through proof-of-possession binding, not the propagation discipline across the chain;
-        from {{controlSessionCredentialBindingAndLifecycle}}, which governs audience binding
-        and lifetime of any credential or session (a chain can re-mint at every hop and still
-        issue long-lived, unbound tokens, and a short-lived, audience-bound token can still be
-        forwarded unchanged); and from {{controlAuthenticationSchemeHardening}}, which governs
-        whether a presented credential is verifiable and attributable at all, whereas this
-        control requires that it was issued for the hop presenting it, so forwarding a
-        verifiable token unchanged fails here. It is further distinct from
-        {{controlAgentPluginPermissions}}, which owns the intersection of the agent's
-        permissions and the caller's authorization as the bound on agent action (this control
-        narrows each issued credential to what the hop needs and does not compute that
-        intersection), and {{controlComponentIdentityProvenance}}, which verifies a callee is
-        the registered principal.
+        Distinct from {{controlDelegatedAuthorizationIntegrity}} (a grant verifiable and independently re-evaluable at each intermediary): this control requires re-minting authority per hop instead of forwarding it. The two are independent: a system can re-mint at every hop yet issue grants that cannot be independently re-evaluated. Distinct from {{controlSenderConstrainedCredentials}} (replay resistance of one credential through proof-of-possession): this control concerns propagation across the chain. Distinct from {{controlSessionCredentialBindingAndLifecycle}} (audience binding and lifetime of any credential or session): a chain can re-mint at every hop and still issue long-lived, unbound tokens, and a short-lived, audience-bound token can still be forwarded unchanged. Distinct from {{controlAuthenticationSchemeHardening}} (whether a presented credential is verifiable and attributable at all): this control requires that the credential was issued for the hop presenting it, so forwarding a verifiable token unchanged fails here. Distinct from {{controlAgentPluginPermissions}} (the intersection of agent permissions and caller authorization as the bound on agent action; this control narrows each credential to what the hop needs without computing that intersection) and {{controlComponentIdentityProvenance}} (whether a callee is the registered principal).
     category: controlsApplication
     personas:
       - personaAgenticProvider
@@ -1847,10 +1661,7 @@ controls:
     title: Sender-Constrained Credentials
     description:
       - >
-        Bind credentials used for inter-component and tool authentication to their legitimate
-        holder, making possession of a credential value alone insufficient to authenticate.
-        The objective is that the presenter must additionally prove control of a holder-bound
-        key or context at use time.
+        Bind credentials used for inter-component and tool authentication to their legitimate holder, making possession of a credential value alone insufficient to authenticate. At use time, the presenter must prove control of a holder-bound key or context in addition to presenting the credential.
     guidance:
       - >
         Implement this through proof-of-possession mechanisms such as DPoP-style application-layer
@@ -1858,22 +1669,9 @@ controls:
         ({{ref:rfc-8705-mtls}}), which bind the token to the client's key rather than the
         connection. Pair the binding with short credential lifetimes.
       - >
-        This control is distinct from {{controlInterComponentTransportSecurity}}, which
-        binds tokens to the TLS channel; holder-key binding is independent of the channel
-        and survives hops and intermediaries. It is distinct from
-        {{controlAgentCredentialIsolation}}, which scopes issuance and propagation to a
-        tenant and governs which principals a credential is valid for; this control governs
-        whether a presenter is the rightful holder. It is distinct from
-        {{controlSessionCredentialBindingAndLifecycle}}, the lifecycle discipline in which
-        holder binding is one input: this control supplies the binding, and that control
-        sets the short lifetimes it is paired with.
+        Distinct from {{controlInterComponentTransportSecurity}} (authenticated, encrypted channels): holder-key binding is independent of the channel and survives hops and intermediaries. Distinct from {{controlAgentCredentialIsolation}} (which tenants and principals a credential is valid for): this control governs whether the presenter is the rightful holder. Distinct from {{controlSessionCredentialBindingAndLifecycle}} (the credential lifecycle, including the short lifetimes paired with the binding): this control supplies the holder binding that lifecycle uses as one input.
       - >
-        It is also distinct from {{controlDelegatedAuthorityConfinement}}, which governs
-        propagation across a delegation chain, minting authority afresh for each hop's
-        recipient; holder binding is a property of one credential, and either can be adopted
-        without the other. It is distinct from {{controlSecretsAndKeyManagement}}, which
-        governs custody, brokering, and rotation of held secrets and keys; this control
-        governs presentation time, not where the secret is stored.
+        Distinct from {{controlDelegatedAuthorityConfinement}} (minting authority afresh for each hop's recipient across a delegation chain): holder binding is a property of one credential, and either can be adopted without the other. Distinct from {{controlSecretsAndKeyManagement}} (custody, brokering, and rotation of secrets and keys): this control governs presentation time, not where the secret is stored.
     category: controlsApplication
     personas:
       - personaPlatformProvider
@@ -1920,40 +1718,15 @@ controls:
         This control governs how the authorization decision is made and administered.
     guidance:
       - >
-        Implementation centers on three roles from the {{ref:nist-sp-800-162-abac}} /
-        {{ref:nist-sp-800-207-zero-trust}} reference model: a policy administration point
-        where rules are authored and versioned as data; a policy decision point that evaluates
-        each request against those rules and its context (caller identity, delegated
-        authority, resource, action, and requested parameters — for example as Rich
-        Authorization Requests ({{ref:rfc-9396-rar}})); and policy enforcement points
-        co-located with each resource that consult the decision point before allowing an
-        action. Evaluate per request, not at coarse session scope. A dedicated policy language
-        keeps rules reviewable and testable independently of application code. Record each
-        permit or deny decision with the caller, resource and action, request context and
-        policy version relied on, and the time.
+        Implementation centers on three roles from the {{ref:nist-sp-800-162-abac}} / {{ref:nist-sp-800-207-zero-trust}} reference model: a policy administration point where rules are authored and versioned as data; a policy decision point that evaluates each request against those rules and its context; and policy enforcement points co-located with each resource that consult the decision point before allowing an action. Request context includes caller identity, delegated authority, resource, action, and requested parameters, expressed for example as Rich Authorization Requests ({{ref:rfc-9396-rar}}). Evaluate per request, not at coarse session scope. A dedicated policy language keeps rules reviewable and testable independently of application code. Record each permit or deny decision with the caller, resource and action, request context and policy version relied on, and the time.
       - >
-        Any mechanism qualifies (a general-purpose policy engine, a relationship- or
-        attribute-based authorization service, or capability-token issuance gated on policy
-        state), provided the decision is externalized from the enforcement site and driven by
-        administrable policy, not logic embedded in each site. Central operation of the
-        decision point is an availability and blast-radius trade-off, not the objective.
+        Any mechanism qualifies (a general-purpose policy engine, a relationship- or attribute-based authorization service, or capability-token issuance gated on policy state), provided the decision is externalized from the enforcement site and driven by administrable policy, not logic embedded in each site. Centralizing the decision point is an availability and blast-radius trade-off to manage, not a requirement.
       - >
         Decoupling decision from enforcement keeps authorization consistent across delegation
         hops, tool invocations, and service-to-service calls as agents and tools change, and
         the recorded decisions make it auditable.
       - >
-        This control is distinct from {{controlResourceAuthorizationEnforcement}}, which
-        enforces the decision per object at the resource boundary (this control supplies the
-        externalized decision those enforcement points consult; decision vs enforcement); and
-        from {{controlTrustedPolicyEnforcementPoint}}, which constrains the locus of both
-        roles: decision point and enforcement point each sit in trusted, deterministic
-        components outside the model's influence. It is distinct from
-        {{controlAgentPluginPermissions}} (the least-privilege policy content this control
-        externalizes), {{controlApplicationAccessManagement}} (identity and coarse enforcement
-        at the application boundary), and {{controlComponentIdentityProvenance}} (which
-        establishes which principal is calling, while this control decides what it may do).
-        Showing that this control was enforced depends on the records described above being
-        committed and retained under {{controlAuditTrailCompleteness}}.
+        Distinct from {{controlResourceAuthorizationEnforcement}} (per-object enforcement at the resource boundary, which consults the decision this control supplies) and {{controlTrustedPolicyEnforcementPoint}} (decision point and enforcement point each sit in trusted, deterministic components outside the model's influence). Distinct from {{controlAgentPluginPermissions}} (the least-privilege policy content externalized here), {{controlApplicationAccessManagement}} (identity and coarse enforcement at the application boundary), and {{controlComponentIdentityProvenance}} (whether a callee is the registered principal).
     category: controlsApplication
     personas:
       - personaAgenticProvider
@@ -2003,33 +1776,15 @@ controls:
     title: Message and Payload Resource Limits
     description:
       - >
-        Bound the size and structural complexity of individual protocol messages, ensuring that
-        no single message or stream can exhaust compute, memory, or bandwidth on a receiving
-        component. This control governs per-message resource ceilings on the wire — maximum
-        payload size ({{ref:cwe-400}}), maximum nesting and recursion depth ({{ref:cwe-674}})
-        for structured payloads, and decompression-ratio limits ({{ref:cwe-409}}).
+        Bound the size and structural complexity of individual protocol messages, ensuring that no single message or stream can exhaust compute, memory, or bandwidth on a receiving component. Set per-message ceilings on payload size ({{ref:cwe-400}}), nesting and recursion depth for structured payloads ({{ref:cwe-674}}), and decompression ratio ({{ref:cwe-409}}).
     guidance:
       - >
-        Implementers can reject or truncate messages above a configured size before full
-        buffering, cap deserialization nesting and recursion depth, and bound decompression
-        ratios. Where a protocol or framework ships without such ceilings, AI systems should
-        set them explicitly rather than rely on defaults, since agent and remote-tooling
-        protocols frequently expose endpoints (including locally-exposed tool servers) that
-        lack the hardened defaults of mature web stacks. Record each message rejected or
-        truncated at a ceiling with the sender, the receiving component, the limit exceeded,
-        and the time.
+        Implementers can reject or truncate messages above a configured size before full buffering, cap deserialization nesting and recursion depth, and bound decompression ratios. Where a protocol or framework ships without such ceilings, the system should set them explicitly rather than rely on defaults. Agent and remote-tooling protocols frequently expose endpoints, including locally exposed tool servers, that lack the hardened defaults of mature web stacks. Record each message rejected or truncated at a ceiling with the sender, the receiving component, the limit exceeded, and the time.
       - >
         These ceilings apply across all inter-component and remote-tooling channels (for
         example agent-to-tool, orchestration, model-serving).
       - >
-        This control is distinct from {{controlApplicationAccessManagement}}, which governs
-        how often a caller may issue requests (rate limiting, quotas), and
-        {{controlAgentExecutionBounds}}, which caps agent reasoning and tool-call loops. It is
-        distinct from {{controlInterComponentTransportSecurity}}, which authenticates and
-        encrypts the channel but does not bound the work a well-formed message imposes. Rate
-        limits restrain request frequency; these limits restrain the cost of any one message,
-        including the first. Showing that this control was enforced depends on the records
-        described above being committed and retained under {{controlAuditTrailCompleteness}}.
+        Distinct from {{controlApplicationAccessManagement}} (request rate and quotas) and {{controlAgentExecutionBounds}} (agent reasoning and tool-call loops): this control bounds the resources a receiver spends processing any one message, including the first. Distinct from {{controlInterComponentTransportSecurity}} (authenticated, encrypted channels): transport security does not bound the resources a receiver spends on a well-formed message arriving over an authenticated channel.
     category: controlsInfrastructure
     personas:
       - personaPlatformProvider
@@ -2089,29 +1844,11 @@ controls:
         the requested operation and its object, the policy relied on, and the time.
         See {{ref:cosai-mcp-security}}.
       - >
-        The role is locus-defined and protocol-independent: it applies wherever a model's
-        output gates a privileged operation, whether the call rides over MCP, A2A, an
-        in-process tool interface, or any other remote-tooling channel.
+        The control applies wherever a model's output gates a privileged operation, whether the call rides over MCP, A2A, an in-process tool interface, or any other tool channel.
       - >
-        The model is influenceable by untrusted content reaching its context (for example
-        via {{riskPromptInjection}}), so a system that relies on the model to authorize
-        an action or hold a guardrail can be steered into actions the requester was
-        never entitled to take. In the classical access-control model
-        ({{ref:nist-sp-800-162-abac}}) the model is neither the policy decision point nor the
-        policy enforcement point: both live in components the attacker cannot reach through
-        the model's context window. The enforcement point this control requires is a reference
-        monitor: tamperproof, always invoked, and small enough to be subject to analysis and
-        testing (AC-25 in {{ref:nist-sp-800-53r5}}).
+        The model is influenceable by untrusted content reaching its context (for example via {{riskPromptInjection}}), so a system that relies on the model to authorize an action or hold a guardrail can be steered into actions the requester was never entitled to take. In the terms of {{ref:nist-sp-800-162-abac}}, the AI model is neither the policy decision point nor the policy enforcement point: both live in components the attacker cannot reach through the model's context window. The enforcement point this control requires is a reference monitor: tamperproof, always invoked, and small enough to be subject to analysis and testing (AC-25 in {{ref:nist-sp-800-53r5}}).
       - >
-        This control is distinct from {{controlExternalizedAuthorizationDecisioning}}
-        and {{controlResourceAuthorizationEnforcement}}, which assume trustworthy decision
-        and enforcement points and specify how the decision is externalized and where it
-        is enforced; this control establishes that the model is neither. It is distinct from
-        {{controlAgentPluginPermissions}} (which bounds the action scope an agent is
-        granted) and {{controlInputValidationAndSanitization}} (which filters adversarial
-        input to the model rather than relocating authorization out of it). Showing that this
-        control was enforced depends on the records described above being committed and retained under
-        {{controlAuditTrailCompleteness}}.
+        Distinct from {{controlExternalizedAuthorizationDecisioning}} (how the decision is externalized) and {{controlResourceAuthorizationEnforcement}} (per-object enforcement at the resource boundary): both assume trustworthy decision and enforcement points, and this control establishes that the model is neither. Distinct from {{controlAgentPluginPermissions}} (the action scope an agent is granted) and {{controlInputValidationAndSanitization}} (filtering adversarial input to the model rather than moving authorization out of it).
     personas:
       - personaApplicationDeveloper
       - personaAgenticProvider
@@ -2158,22 +1895,13 @@ controls:
     title: Informed Agent Consent Surface
     description:
       - >
-        Ensure that a human-in-the-loop approval of a security-relevant agent or tool
-        action is an informed decision: the approver both sees the decision-relevant
-        facts and can act on them. Where a person is the authorising party, the consent
-        surface renders what is being requested and its consequences completely and
-        unambiguously, with no truncation, hidden content, or confusable characters left
-        undisclosed; the approved action is the action executed.
+        Ensure that a human-in-the-loop approval of a security-relevant agent or tool action is an informed decision: the approver both sees the decision-relevant facts and can act on them. The consent surface renders what is being requested and its consequences completely and unambiguously, with no truncation, hidden content, or confusable characters left undisclosed; the approved action is the action executed.
       - >
         This control governs the quality of the agent consent surface — both the provenance
         content it renders and its intelligibility.
     guidance:
       - >
-        Render the machine-resolved tool identity, registered origin or publisher, and
-        the marshalled inputs at the approval point — not the tool's self-described label,
-        which is the channel an attacker controls — so that a lookalike or shadowed tool
-        is distinguishable before the action runs. This is the agentic analogue of anti-phishing
-        origin display.
+        Render the machine-resolved tool identity, registered origin or publisher, and the marshalled inputs at the approval point — not the tool's self-described label, which is the channel an attacker controls — so that a lookalike or shadowed tool is distinguishable before the action runs.
       - >
         Render the approval through a trusted path, so that what the approver sees is
         what is signed: present the complete, untruncated inputs, expose content that
@@ -2184,23 +1912,9 @@ controls:
         not only on a label. Record each approve or reject decision with the approving
         principal, the tool identity, inputs, and consequence as displayed, and the time.
       - >
-        Approval should not degrade into a reflexive click-through. Keep the prompt
-        intelligible and calibrate its salience and frequency to the risk
-        of the action, so high-consequence requests stay distinguishable and do not lose
-        effect through habituation (consent fatigue). Safe execution should not depend
-        on the human absorbing every prompt. Whether an action needs approval at all,
-        including whether routine, low-risk actions are batched, defaulted, or
-        pre-approved by policy, is decided by {{controlAgentPluginUserControl}}; this
-        control does not batch or default consent. When its surface is shown, it is shown
-        in full.
+        Each approval should remain a deliberate decision, not a habituated one. Keep the prompt intelligible and calibrate its salience and frequency to the risk of the action, so high-consequence requests stay distinguishable and do not lose effect through habituation (consent fatigue). Safe execution should not depend on the human absorbing every prompt. Whether an action needs approval at all, including whether routine, low-risk actions are batched, defaulted, or pre-approved by policy, is decided by {{controlAgentPluginUserControl}}; this control does not batch or default consent. When its surface is shown, it is shown in full.
       - >
-        This control is distinct from {{controlAgentPluginUserControl}}, which governs
-        whether human approval is required at all, and from {{controlUserTransparencyAndControls}},
-        which governs general disclosure of AI risks and user control over data use; those
-        establish that a gate exists, and whether it applies, while this ensures that when
-        the gate is shown it presents a complete, intelligible, non-fatiguing,
-        provenance-accurate decision. Showing that this control was enforced depends on the
-        records described above being committed and retained under {{controlAuditTrailCompleteness}}.
+        Distinct from {{controlAgentPluginUserControl}} (whether human approval is required at all) and {{controlUserTransparencyAndControls}} (general disclosure of AI risks and user control over data use): those establish that a gate exists and whether it applies. When the gate is shown, this control makes it present a complete, intelligible, non-fatiguing, provenance-accurate decision.
     category: controlsApplication
     personas:
       - personaAgenticProvider
@@ -2230,25 +1944,14 @@ controls:
     title: Agent Host Secure Configuration
     description:
       - >
-        Configure the host and client environments that run agents and remote tooling
-        with security-relevant settings that resist tampering by unprivileged users and
-        by agents acting with a user's authority. The objective is to ensure that
-        protective configuration — including the human approval surface, tool-invocation
-        gating, and least-privilege defaults — can be changed only by the role that owns it.
+        Configure the host and client environments that run agents and remote tooling with security-relevant settings that resist tampering by unprivileged users and by agents acting with a user's authority. Protective configuration, including the human approval surface, tool-invocation gating, and least-privilege defaults, can be changed only by the role that owns it.
       - >
         This control governs the integrity of the configuration itself — whether protective
         settings can be turned off by someone, or by something acting for someone, who
         should not be able to.
     guidance:
       - >
-        Implementation favors a hardened baseline whose security-relevant settings are
-        owned by a privileged role and applied to running agent and tool-host instances,
-        with changes to those settings restricted to that role and each change, applied or
-        rejected, recorded for later review with the setting, its before and after values, the
-        changing principal, the authorization relied on, and the time. Secure defaults should
-        require explicit, authorized opt-out rather than
-        being disablable from an unprivileged context, and configuration drift from the
-        baseline should be detectable.
+        Implementation favors a hardened baseline whose security-relevant settings are owned by a privileged role and applied to running agent and tool-host instances. In that baseline, changes to those settings are restricted to that role, and each change, applied or rejected, is recorded for later review with the setting, its before and after values, the changing principal, the authorization relied on, and the time. Secure defaults should require explicit, authorized opt-out rather than being disablable from an unprivileged context, and configuration drift from the baseline should be detectable.
       - >
         User-writable settings are reachable by anything running with the user's
         authority, including a prompt-injected agent acting as the user. Ownership of
@@ -2256,16 +1959,7 @@ controls:
         runs as, is what keeps such an agent from editing away its own approval gate
         or tool restrictions.
       - >
-        This control is distinct from {{controlRuntimeHostIsolation}}, which sandboxes
-        the running process to bound its blast radius; this control keeps the protective
-        settings (including that isolation) from being silently disabled. It is distinct
-        from {{controlAgentPluginUserControl}},
-        which establishes that user approval is sought for consequential agent actions
-        — this control keeps that approval surface from being disabled — and from {{controlSecureByDefaultMLTooling}}
-        (selecting/shipping tooling with secure defaults) and {{controlAgentPluginPermissions}}
-        (which scopes the agent's action authority rather than the tamper-resistance of
-        the settings that bound it). Showing that this control was enforced depends on the
-        records described above being committed and retained under {{controlAuditTrailCompleteness}}.
+        Distinct from {{controlRuntimeHostIsolation}} (sandboxing the running process): this control keeps protective settings, including that isolation, from being silently disabled. Distinct from {{controlAgentPluginUserControl}} (user approval for actions that alter user data or act on the user's behalf): this control keeps that approval surface from being disabled. Distinct from {{controlSecureByDefaultMLTooling}} (selecting and shipping tooling with secure defaults) and {{controlAgentPluginPermissions}} (the agent's action authority, not the tamper resistance of the settings that bound it).
     category: controlsApplication
     personas:
       - personaAgenticProvider
@@ -2298,54 +1992,18 @@ controls:
         tool providers reflects a current, explicit vetting decision.
     guidance:
       - >
-        This control is the admission gate: a candidate tool server (an MCP, A2A,
-        or other remote-tooling endpoint) is assessed against the organization's security
-        criteria and the review outcome (admit, deny, or withdraw), including the publisher
-        identity approved for the server, the criteria and evidence relied on, the reviewing
-        principal, and the time, is recorded before the server becomes invocable,
-        consistent with {{ref:mcp-security-best-practices}}. This admission record is the
-        authoritative record of the approved publisher identity; downstream checks verify
-        against it.
+        Assess a candidate tool server (an MCP, A2A, or other remote-tooling endpoint) against the organization's security criteria. Before the server becomes invocable, record the review outcome (admit, deny, or withdraw) with the publisher identity approved for the server, the criteria and evidence relied on, the reviewing principal, and the time, consistent with {{ref:mcp-security-best-practices}}. This admission record is the authoritative record of the approved publisher identity; downstream checks verify against it.
       - >
-        Vetting criteria typically cover the provider's ownership, provenance, and supplier-trust
-        chain — including a preference for first-party, provider-hosted endpoints over
-        unaffiliated third parties — the declared tool surface and its side effects, authentication
-        posture, and known-vulnerability history; the depth of review scales with the
-        server's privilege and blast radius. Enterprise deployments may operationalize
-        the approved set through managed configuration, centralized or distributed, that
-        limits client access to only servers that cleared the enterprise review process;
-        the documented review gate, not the configuration mechanism, is the objective.
+        Vetting criteria typically cover the provider's ownership, provenance, and supplier-trust chain (preferring first-party, provider-hosted endpoints over unaffiliated third parties), the declared tool surface and its side effects, authentication posture, and known-vulnerability history; the depth of review scales with the server's privilege and blast radius. Enterprise deployments may operationalize the approved set through managed configuration, centralized or distributed, that limits client access to servers that cleared the enterprise review process. Managed configuration is one way to enforce the approved set; the requirement is the documented review gate.
       - >
         An admission decision is not permanent. Re-review an admitted server periodically
         and on trigger events such as a change of provider ownership, newly disclosed
         vulnerability history, or a lapse in supplier trust, and withdraw admission where
         the server no longer meets the criteria.
       - >
-        This control is the supplier-vetting equivalent of classical third-party vendor
-        security assessment (the supply chain risk management family, SR, of
-        {{ref:nist-sp-800-53r5}}) applied to the tool-provider supply chain.
+        This control applies third-party vendor security assessment (the supply chain risk management family, SR, of {{ref:nist-sp-800-53r5}}) to tool providers.
       - >
-        This control is distinct from {{controlThirdPartyCapabilityAdmission}}, which
-        admits and re-approves the capability set (including prompt capabilities) a
-        vetted provider exposes — this control vets whether the provider/server is trustworthy
-        at all. Its re-review is the only check that catches a behavior change behind a
-        byte-identical capability description, which the pin check at the
-        {{controlAgentCapabilityNegotiation}} handshake and the pin under
-        {{controlThirdPartyCapabilityAdmission}} cannot see. It is distinct from
-        {{controlToolServerSupplyChainIntegrity}} (provenance of the server software package
-        where the organization acquires and runs it, which it verifies against the publisher
-        identity approved here; for a remote server the organization does not host, assurance
-        comes from this control's admission and the pin under
-        {{controlThirdPartyCapabilityAdmission}}, and that control does not apply),
-        {{controlAgentInventoryManagement}} (the lifecycle authority over which endpoints may
-        exist, not the record of the approved publisher identity),
-        {{controlModelAndDataIntegrityManagement}}
-        (tamper-verification of model, data, and training-code artifacts), {{controlComponentIdentityProvenance}} (invocation-time
-        attestation that a caller is the registered principal), and {{controlToolRegistryAndDiscoveryIntegrity}}
-        (integrity-protection of registered tool manifests and metadata — vetting decides
-        whether a provider earns registration; that control protects the registry entry's
-        integrity thereafter). Showing that this control was enforced depends on the records described above
-        being committed and retained under {{controlAuditTrailCompleteness}}.
+        Distinct from {{controlThirdPartyCapabilityAdmission}} (admitting and re-approving the capability set, including prompt capabilities, that a vetted provider exposes): this control decides whether the provider is trustworthy at all. This control's re-review is the only check that catches a behavior change behind a byte-identical capability description, which the pin check at the {{controlAgentCapabilityNegotiation}} handshake and the pin under {{controlThirdPartyCapabilityAdmission}} cannot see. Distinct from {{controlToolServerSupplyChainIntegrity}} (provenance of server software the organization acquires and runs, verified against the publisher identity approved here; it does not apply to a remote server the organization does not host, where assurance comes from this control's admission and the capability pin), {{controlAgentInventoryManagement}} (which endpoints may exist, not the record of the approved publisher identity), {{controlModelAndDataIntegrityManagement}} (tamper verification of model, data, and training-code artifacts), {{controlComponentIdentityProvenance}} (invocation-time verification that a callee is the registered principal), and {{controlToolRegistryAndDiscoveryIntegrity}} (integrity of registered tool manifests and metadata once this control has decided a provider earns registration).
     personas:
       - personaGovernance
       - personaApplicationDeveloper
@@ -2391,40 +2049,19 @@ controls:
     title: Runtime Host Isolation
     description:
       - >
-        Run serving, orchestration, and tool-server processes under OS- and process-level
-        isolation on any host, confining each to a least-privilege execution context (the
-        host privileges, other host processes, and resources its task requires) and denying
-        a compromised or vulnerable process any escalation path to the host or
-        lateral-movement path to other workloads on it.
+        Run serving, orchestration, and tool-server processes under OS- and process-level isolation on any host. Isolation confines each process to a least-privilege execution context (the host privileges, other host processes, and resources its task requires) and narrows a compromised or vulnerable process's privilege-escalation paths to the host and lateral-movement paths to other workloads on it.
       - >
-        This is a host-hardening posture, applied whether or not the process is trusted at
-        deploy time.
+        Isolation is a host-hardening posture, applied whether or not the process is trusted at deploy time.
     guidance:
       - >
-        Implementations may use containerization or microVM boundaries; OS namespaces and
-        control groups; syscall filtering (seccomp); mandatory access control profiles
-        (AppArmor, SELinux); dropped Linux capabilities; non-root, per-process service
-        accounts; and read-only or scoped filesystem and network views. The primitives are
-        deployment attributes; the control is the property that a process executes with only
-        the host privileges its task warrants.
+        Implementations may use containerization or microVM boundaries; OS namespaces and control groups; syscall filtering (seccomp); mandatory access control profiles (AppArmor, SELinux); dropped Linux capabilities; non-root, per-process service accounts; and read-only or scoped filesystem and network views. The primitives are deployment choices.
       - >
         In scope: model-serving processes, orchestration runtimes, and tool servers wherever
         hosted, whether co-resident with the agent or client or on a dedicated or third-party
         tool-hosting substrate (for example, MCP servers in either placement), and any process
         that executes model-generated code, such as an agent's code-execution or shell tool.
       - >
-        This control is distinct from {{controlIsolatedConfidentialComputing}}, which
-        provides hardware-level isolation (TEEs, secure enclaves) against privileged-host and
-        cross-tenant access; {{controlAgentHostSecureConfiguration}}, which keeps protective
-        host settings from being tampered with (this control isolates the running process,
-        that control keeps the isolation and other protections from being disabled);
-        {{controlSecureByDefaultMLTooling}}, which governs selection and secure-default
-        configuration of tooling, not the runtime host boundary; and
-        {{controlAgentPluginPermissions}}, which constrains an agent's logical tool/action
-        scope, not the host privileges of the process serving a tool. It is also distinct
-        from {{controlAgenticZeroTrustPosture}}, which sets the design-time trust topology and
-        requires assume-breach segmentation; this control is the host-layer enforcement of
-        that segmentation for running processes.
+        Distinct from {{controlIsolatedConfidentialComputing}} (hardware isolation such as TEEs and secure enclaves against privileged-host and cross-tenant access), {{controlAgentHostSecureConfiguration}} (keeping isolation and other protective settings from being disabled), {{controlSecureByDefaultMLTooling}} (selecting and configuring tooling with secure defaults), and {{controlAgentPluginPermissions}} (an agent's logical tool and action scope, not the host privileges of the process serving a tool). Distinct from {{controlAgenticZeroTrustPosture}} (the design-time trust topology, including assume-breach segmentation): this control enforces that segmentation at the host layer for running processes.
     category: controlsInfrastructure
     personas:
       - personaPlatformProvider
@@ -2457,18 +2094,10 @@ controls:
     title: Resource Authorization Enforcement
     description:
       - >
-        Ensure that every request to read or act on a protected resource is enforced
-        against the requesting principal's verified identity and role at an explicit
-        policy enforcement point. Enforcement for each object, tool, and data resource is
-        consistent — regardless of whether the caller is a user, a service, or an agent —
-        limiting each principal to the resources its role and context entitle it to.
+        Ensure that every request to read or act on a protected resource is enforced against the requesting principal's verified identity and role at an explicit policy enforcement point. Enforcement is consistent for each object, tool, and data resource, whether the caller is a user, a service, or an agent, and limits each principal to the resources its role and context entitle it to.
     guidance:
       - >
-        Evaluate authorization per resource instance, not merely per endpoint or resource
-        type, so a valid identity for one object does not confer access to sibling objects of
-        the same type (the classical broken-object-level-authorization, or BOLA, failure).
-        Follow least-privilege and privilege-separation so the permission scope granted to a
-        service or tool integration is the minimum its function requires.
+        Evaluate authorization per resource instance, not merely per endpoint or resource type, so a valid identity for one object does not confer access to sibling objects of the same type (broken object-level authorization, BOLA). Follow least-privilege and privilege-separation so the permission scope granted to a service or tool integration is the minimum its function requires.
       - >
         Enforcement points at the resource boundary admit or deny each call by checking it
         against the authorization decision supplied to them (the PDP output in
@@ -2476,30 +2105,9 @@ controls:
         admit or deny decision with the principal, specific resource instance and action,
         policy decision relied on, and the time.
       - >
-        Remote tooling and shared-service integrations (MCP tool servers, plugin backends,
-        orchestration endpoints) are in scope: grant each narrow, resource-scoped permissions
-        enforced on every call, not broad ambient authority. Agent-initiated calls are the
-        agent case of this same per-object enforcement.
+        Remote tooling and shared-service integrations (MCP tool servers, plugin backends, orchestration endpoints) are in scope: grant each narrow, resource-scoped permissions enforced on every call, not broad ambient authority. Agent-initiated calls are subject to the same per-object enforcement.
       - >
-        This control governs per-object authorization enforcement at the resource. It depends
-        on {{controlExternalizedAuthorizationDecisioning}}, which supplies the externalized
-        policy decision its enforcement points consult; it does not itself require that
-        decision to be externalized, administered, or evaluated (decision vs enforcement). It
-        is distinct from {{controlTrustedPolicyEnforcementPoint}}, which requires the decision
-        point and the enforcement point both to live in components the model cannot
-        influence. It is distinct from {{controlApplicationAccessManagement}} (coarse identity
-        gating + quotas), {{controlAgentPluginPermissions}} (which tools/actions an agent may
-        invoke), {{controlAgentCredentialIsolation}} (tenant scoping), and
-        {{controlComponentIdentityProvenance}} (who the principal is); those establish
-        identity and coarse gating, while this control decides whether the established
-        principal may reach the specific resource instance. It is also distinct from
-        {{controlAuditRecordRepositoryIndependence}}, which separates append, read, and delete
-        authority over the audit record, places the store's administrative plane outside the
-        recorded trust domain, and has that plane record its own administrative actions; the
-        least-privilege and privilege-separation here bound permission scope at application
-        resources, not authority over the audit record's storage. Showing that this control
-        was enforced depends on its decision records being committed and retained under
-        {{controlAuditTrailCompleteness}}.
+        Distinct from {{controlExternalizedAuthorizationDecisioning}} (the externalized policy decision these enforcement points consult): this control depends on that decision but does not itself require it to be externalized, administered, or evaluated. Distinct from {{controlTrustedPolicyEnforcementPoint}} (decision and enforcement points both outside the model's influence). Distinct from {{controlApplicationAccessManagement}} (coarse identity gating and quotas), {{controlAgentPluginPermissions}} (which tools and actions an agent may invoke), {{controlAgentCredentialIsolation}} (tenant scoping), and {{controlComponentIdentityProvenance}} (whether a callee is the registered principal): this control decides whether an established principal may reach a specific resource instance. Distinct from {{controlAuditRecordRepositoryIndependence}} (separated authority over the audit record's storage): the least privilege and privilege separation here bound permission scope at application resources.
     category: controlsApplication
     personas:
       - personaApplicationDeveloper
@@ -2546,12 +2154,7 @@ controls:
     title: Untrusted Context Containment
     description:
       - >
-        Treat model-external content that enters an AI system's context — tool and function-call
-        responses, retrieved documents, tool and resource schema descriptions, and other
-        third-party data — as untrusted, and contain the actions the model may take in
-        response, preventing such content from driving privileged or side-effecting behavior
-        on its own. This control governs the trust treatment and action-gating of untrusted
-        context.
+        Treat model-external content that enters an AI system's context as untrusted: tool and function-call responses, retrieved documents, tool and resource schema descriptions, and other third-party data. Contain the actions the model may take in response, so that such content cannot drive privileged or side-effecting behavior on its own.
     guidance:
       - >
         Where feasible, label context by provenance and require a higher assurance step
@@ -2561,21 +2164,9 @@ controls:
         trigger's provenance label, the action requested, the assurance step required and its
         outcome, the principal, and the time.
       - >
-        This control is the residual-risk posture for the absence of a true instruction/data
-        boundary inside the model: models share one token channel for instructions and data,
-        so untrusted context cannot be made structurally inert and containment shifts to the
-        surrounding system.
+        Current language models share one token channel for instructions and data, so untrusted context cannot be made inert at the model layer; containment is therefore a residual-risk control applied in the surrounding system.
       - >
-        This control is distinct from {{controlInputValidationAndSanitization}}, which
-        filters adversarial user queries to the model; {{controlAgentPluginPermissions}},
-        which sets the least-privilege upper bound and confused-deputy checks on agent
-        authority; and {{controlAgentObservability}}, which records what an agent did. It is
-        distinct from {{controlAgentPluginUserControl}}, which requires user approval for
-        data-altering actions; this control decides which actions triggered by
-        untrusted-origin content need an assurance step, and approval is one step it can
-        require. It supplies the trust-labelling and action-gating layer on which those
-        controls' decisions act. Showing that this control was enforced depends on the records
-        described above being committed and retained under {{controlAuditTrailCompleteness}}.
+        Distinct from {{controlInputValidationAndSanitization}} (adversarial user queries), {{controlAgentPluginPermissions}} (the upper bound on agent authority), {{controlAgentObservability}} (recording agent actions), and {{controlAgentPluginUserControl}} (user approval for actions that alter user data or act on the user's behalf; approval is one assurance step this control can require). This control complements them: it labels context as trusted or untrusted and gates the actions untrusted content can trigger, and permission and observability decisions act on those labels.
     category: controlsApplication
     personas:
       - personaAgenticProvider
@@ -2615,15 +2206,9 @@ controls:
         and classification-driven handling.
     guidance:
       - >
-        **Centralized custody:** Hold secrets in a dedicated secret store or key-management
-        service, not in plaintext configuration, container images, source repositories,
-        environment variables, or memory dumps. Where a store serves several principals,
-        scope retrieval so none can read another's secrets.
+        **Centralized custody:** Hold secrets in a dedicated secret store or key-management service, not in plaintext configuration, container images, source repositories, or environment variables, and keep them out of memory dumps. Where a store serves several principals, scope retrieval so none can read another's secrets.
       - >
-        **Scoped, short-lived credentials:** For credentials this component brokers or
-        stores, issue narrowly scoped, short-lived credentials per task. Give every stored
-        long-lived secret, such as a static downstream API key, a maximum lifetime, a
-        rotation cadence set at issuance, and a named rotation owner.
+        **Scoped, short-lived credentials:** For credentials a component brokers or stores, issue narrowly scoped, short-lived credentials per task. Give every stored long-lived secret, such as a static downstream API key, a maximum lifetime, a rotation cadence set at issuance, and a named rotation owner.
       - >
         **Encryption of key material:** Protect stored keys with envelope encryption
         or hardware-backed key protection, and separate key-encrypting keys from the
@@ -2641,19 +2226,7 @@ controls:
         credentials for many downstream services and broker them across delegation hops,
         so one mishandled secret has a large blast radius.
       - >
-        This control is distinct from {{controlInterComponentTransportSecurity}}, which
-        protects credentials in transit; {{controlAgentCredentialIsolation}}, which keeps
-        issued agent credentials within tenant boundaries during delegation; and
-        {{controlModelAndDataAccessControls}}, which governs who may access models and
-        datasets. Those assume well-custodied secrets; this control establishes that custody.
-        This control owns the scope and lifetime assigned when a secret is issued and stored,
-        and rotation and revocation on compromise of stored material. For transport
-        certificates, {{controlInterComponentTransportSecurity}} issues, rotates and revokes;
-        this control holds the private keys. {{controlSessionCredentialBindingAndLifecycle}}
-        owns revocation on detected reuse or anomaly, session-identifier rotation, and the
-        lifetime of a credential as presented and used.
-        {{controlSenderConstrainedCredentials}} owns presentation-time reuse-resistance
-        (proof-of-possession, sender-constraint).
+        Distinct from {{controlInterComponentTransportSecurity}} (credentials in transit; for transport certificates it issues, rotates, and revokes, while this control holds the private keys), {{controlAgentCredentialIsolation}} (tenant confinement of issued agent credentials), and {{controlModelAndDataAccessControls}} (access to models and datasets); those controls assume the at-rest custody this control establishes. Distinct from {{controlSessionCredentialBindingAndLifecycle}} (a credential's lifetime as presented and used, session-identifier rotation, and revocation on detected reuse or anomaly) and {{controlSenderConstrainedCredentials}} (proof-of-possession at presentation time); this control sets scope and lifetime when a secret is issued and stored, and rotates or revokes it on compromise of stored material.
     category: controlsInfrastructure
     personas:
       - personaPlatformProvider
@@ -2693,13 +2266,7 @@ controls:
         each requires, through exposure control and segmentation.
     guidance:
       - >
-        **Inbound exposure:** Bind services to the narrowest interface that satisfies their
-        role — a loopback or explicit internal interface rather than all interfaces.
-        Locally-run tool servers and sidecars listen on secure-by-default interfaces and are
-        not reachable from the broader network by default. Treat exposure as a deliberate,
-        reviewable configuration decision rather than a default. Record each denied inbound
-        connection and each change to an exposure or segmentation rule, with the source, the
-        destination service, the rule relied on, and the time.
+        **Inbound exposure:** Bind services to the narrowest interface that satisfies their role — a loopback or explicit internal interface rather than all interfaces. Locally run tool servers and sidecars listen on interfaces that are not reachable from the broader network by default. Treat exposure as a deliberate, reviewable configuration decision rather than a default. Record each denied inbound connection and each change to an exposure or segmentation rule, with the source, the destination service, the rule relied on, and the time.
       - >
         **Segmentation:** Place services behind segmentation boundaries that scope
         reachability to authorized peers. Segment between tenant, trust, and environment
@@ -2707,21 +2274,7 @@ controls:
         inbound, allowlisted ingress, denied lateral paths, consistent with a zero-trust
         posture.
       - >
-        This control is distinct from {{controlNetworkEgressControl}}, which governs
-        outbound reachability: this control governs who may reach a service, that control
-        where a component may send. It is distinct from
-        {{controlInterComponentTransportSecurity}}, which secures the channel once a
-        connection is permitted; this control governs whether the service should have been
-        reachable at all. It is distinct from {{controlIsolatedConfidentialComputing}}
-        (hardware-layer isolation), {{controlSecureByDefaultMLTooling}} (tooling secure
-        defaults generally; this is the network-exposure slice), and
-        {{controlModelAndDataAccessControls}} (identity-scoped asset access, not network
-        reachability). It is also distinct from {{controlAgenticZeroTrustPosture}}, which
-        sets the design-time trust topology and requires assume-breach segmentation as a
-        structural property; this control enforces inbound reachability and segmentation at
-        the network layer within that topology. Showing that this control was enforced depends
-        on the records described above being committed and retained under
-        {{controlAuditTrailCompleteness}}.
+        Distinct from {{controlNetworkEgressControl}} (which destinations a component may reach), {{controlInterComponentTransportSecurity}} (securing a connection once it is permitted), {{controlIsolatedConfidentialComputing}} (hardware compute and memory isolation), {{controlSecureByDefaultMLTooling}} (secure defaults of tooling generally), {{controlModelAndDataAccessControls}} (identity-scoped asset access), and {{controlAgenticZeroTrustPosture}} (the design-time trust topology, including assume-breach segmentation as a structural property); this control governs whether a service is reachable at all, enforcing inbound reachability and segmentation at the network layer within that topology.
     category: controlsInfrastructure
     personas:
       - personaPlatformProvider
@@ -2755,18 +2308,12 @@ controls:
     title: Tool-Server Supply Chain Integrity
     description:
       - >
-        Ensure that third-party tool-server software the organization acquires and runs,
-        including servers it hosts for remote access, is provenance-verified and
-        integrity-gated before it is acquired, installed, or updated. The objective is a
-        verifiable chain of custody from publisher to deployed tool server.
+        Ensure that third-party tool-server software the organization acquires and runs, including servers it hosts for remote access, is provenance-verified and integrity-gated before it is acquired, installed, or updated. Each deployed tool server then has a verifiable chain of custody back to its publisher.
       - >
-        This control governs the acquisition, installation, and update lifecycle of
-        tool-server software, in four parts: provenance verification, package-integrity
-        gating, dependency transparency, and software-update integrity.
+        The control has four parts: provenance verification, package-integrity gating, dependency transparency, and software-update integrity.
     guidance:
       - >
-        Calibrate provenance evidence and install-time gating strictness to each tool
-        server's trust, action sensitivity, and blast radius, not a single uniform bar:
+        Calibrate the strength of provenance evidence and the strictness of install-time gating to each tool server's trust, action sensitivity, and blast radius, rather than applying one uniform bar. Implementation includes:
       - - >
           **Provenance verification** of publisher and source before adoption, using signed
           artifacts and build provenance (for example SLSA-style attestations, in-toto, or
@@ -2795,31 +2342,7 @@ controls:
         apply; assurance there comes from the admission under {{controlToolServerVetting}} and
         the pin under {{controlThirdPartyCapabilityAdmission}}.
       - >
-        This control is the upstream supply-chain gate the inventory and runtime controls
-        depend on. It is distinct from {{controlToolServerVetting}}, which decides through
-        documented review whether a provider or server is trustworthy enough to admit; this
-        control verifies the software as acquired, installed, or updated, taking as the
-        expected identity the publisher identity recorded by vetting's admission decision.
-        Vetting may draw on this control's provenance evidence. A vetted server has not
-        thereby had its package verified, and a verified package has not thereby been vetted.
-        It is distinct from {{controlThirdPartyCapabilityAdmission}}, which admits and
-        re-approves the capability set (tools, prompts, and instruction templates) and decides
-        whether a changed capability may execute; this control owns the integrity and
-        provenance of software updates. It is distinct from
-        {{controlToolRegistryAndDiscoveryIntegrity}}, which owns the integrity of registry
-        entries and tool metadata, including their tampering; this control is limited to the
-        software package. It is distinct from {{controlAgentInventoryManagement}}, the
-        lifecycle authority over which tool servers may exist, which detects shadow and zombie
-        servers; this control's checks should gate entry into it. It is distinct from
-        {{controlModelAndDataIntegrityManagement}}, which protects model, data, and
-        training-code artifacts; {{controlModelAndDataExecutionIntegrity}}, which verifies
-        known-good artifacts at inference time; {{controlSecureByDefaultMLTooling}}, which
-        governs the security posture of selected tooling, not the verifiability of its origin;
-        and {{controlComponentIdentityProvenance}}, which attests at invocation time that a
-        running endpoint is the registered principal, where this control establishes that the
-        software behind it entered through a verified supply chain. Showing that this control
-        was enforced depends on the records described above being committed and retained under
-        {{controlAuditTrailCompleteness}}.
+        Distinct from {{controlToolServerVetting}} (documented review of whether a provider or server is trustworthy enough to admit); this control verifies the software as acquired, installed, or updated against the publisher identity that vetting recorded. Vetting may draw on this control's provenance evidence, but neither check substitutes for the other. Distinct from {{controlThirdPartyCapabilityAdmission}} (admission and re-approval of tools, prompts, and instruction templates, including whether a changed capability may execute), {{controlToolRegistryAndDiscoveryIntegrity}} (registry entries and tool metadata), {{controlAgentInventoryManagement}} (which tool servers may exist, including shadow and zombie detection; this control's checks should gate entry into that inventory), {{controlModelAndDataIntegrityManagement}} (model, data, and training-code artifacts), {{controlModelAndDataExecutionIntegrity}} (inference-time verification of known-good artifacts), {{controlSecureByDefaultMLTooling}} (security posture of selected tooling), and {{controlComponentIdentityProvenance}} (a caller's invocation-time check that the callee is the registered principal). This control is the upstream gate the inventory and runtime controls depend on: it verifies the origin and integrity of the tool-server software itself, including its updates.
     category: controlsInfrastructure
     personas:
       - personaAgenticProvider
@@ -2857,12 +2380,7 @@ controls:
     category: controlsInfrastructure
     description:
       - >
-        Reduce the value of a stolen authentication token or session identifier by constraining
-        where and how long it can be used, rotating session identifiers on privilege or context
-        change and revoking a credential on detected reuse. This is the identity- and
-        credential-layer concern from {{ref:cosai-agentic-identity}}. The objective is that a
-        credential observed by an attacker is not replayable beyond its intended audience or
-        indefinitely.
+        Reduce the value of a stolen authentication token or session identifier by constraining where and how long it can be used, rotating session identifiers on privilege or context change and revoking a credential on detected reuse. This control shapes the credential itself, not the channel that carries it ({{ref:cosai-agentic-identity}}).
     guidance:
       - >
         Approaches include audience-bound tokens scoped to their intended recipient, so a
@@ -2873,10 +2391,7 @@ controls:
         detected. Implementers may use OAuth audience restriction, rotating session
         identifiers, sender-constrained tokens, or any approach achieving the same property.
       - >
-        This control applies wherever agents, remote tools, and shared services authenticate
-        to one another, including locally-exposed tool-server endpoints sometimes treated as
-        implicitly trusted. The remote-tooling protocol (for example MCP) is a deployment
-        attribute, not the locus of the control.
+        This control applies wherever agents, remote tools, and shared services authenticate to one another, including locally-exposed tool-server endpoints sometimes treated as implicitly trusted. The control applies regardless of the remote-tooling protocol in use (for example MCP).
       - >
         This control is distinct from:
       - - >
@@ -2939,41 +2454,14 @@ controls:
     category: controlsInfrastructure
     description:
       - >
-        Select authentication and authorization schemes that bind each request to a verifiable,
-        appropriately scoped principal. The objective is that every machine-to-machine
-        and user-to-service authentication establishes who the caller is in a way the
-        relying party can independently verify and attribute.
+        Select authentication and authorization schemes that bind each request to a verifiable, appropriately scoped principal. The control applies to both machine-to-machine and user-to-service authentication.
       - >
-        This control governs the quality and trust properties of the authentication scheme
-        itself — what counts as an acceptable credential.
+        The control governs the authentication scheme itself: what counts as an acceptable credential.
     guidance:
       - >
-        Schemes that frustrate this objective — HTTP basic auth, long-lived static API
-        keys, and pass-through (token-passthrough) patterns where an upstream credential,
-        including one relayed by a remote-tooling or shared-service intermediary such as
-        an MCP or plugin tool server, is forwarded unverified to a downstream service —
-        should be deprecated in favor of federated identity, short-lived tokens,
-        proof-of-possession or channel-bound credentials, and per-principal rotation. Record
-        each decision on whether a presented scheme or credential type is acceptable under
-        the scheme policy, with the scheme and credential type, the policy relied on, and the time.
+        HTTP basic auth, long-lived static API keys, and token pass-through should be deprecated in favor of federated identity, short-lived tokens, proof-of-possession or channel-bound credentials, and per-principal rotation. Token pass-through forwards an upstream credential unverified to a downstream service, including through a remote-tooling or shared-service intermediary such as an MCP or plugin tool server. Record each decision on whether a presented scheme or credential type is acceptable under the scheme policy, with the scheme and credential type, the policy relied on, and the time.
       - >
-        This control is distinct from {{controlInterComponentTransportSecurity}}, which
-        secures the channel the credential travels over and assumes a credential exists;
-        from {{controlComponentIdentityProvenance}}, which verifies a presented identity
-        is the registered principal for a role; and from {{controlAgentCredentialIsolation}},
-        which scopes credentials to tenant boundaries once a strong scheme is in place.
-        Those controls assume a sound authentication scheme; this control establishes
-        one. It is distinct from {{controlComponentIdentityAuthentication}}, which makes the
-        authenticate-pass or authenticate-fail decision for a non-human principal under an
-        accepted scheme, and from {{controlFederatedUserAuthentication}}, which owns
-        delegating human-user authentication to a federated identity provider and the accept
-        or reject of the tokens it issues; this control governs only which schemes and
-        credential types are acceptable under policy. It is distinct from
-        {{controlDelegatedAuthorityConfinement}}, which requires
-        authority to be re-minted for each hop's recipient; this control governs whether the
-        credential a hop receives is verifiable and attributable, that control whether it was
-        issued for that hop. Showing that this control was enforced depends on the records described above
-        being committed and retained under {{controlAuditTrailCompleteness}}.
+        Distinct from {{controlInterComponentTransportSecurity}} (the channel a credential travels over), {{controlComponentIdentityProvenance}} (a caller's invocation-time check that the callee is the registered principal for its role), and {{controlAgentCredentialIsolation}} (tenant scoping of credentials); those controls assume each request is already bound to a verifiable principal, which this control ensures. Distinct from {{controlComponentIdentityAuthentication}} (the authentication decision for a non-human principal under an accepted scheme), {{controlFederatedUserAuthentication}} (delegating human-user authentication to a federated identity provider and accepting or rejecting its tokens), and {{controlDelegatedAuthorityConfinement}} (whether a credential was issued for the hop that receives it); this control governs only which schemes and credential types are acceptable, and so whether the credential a hop receives is verifiable and attributable.
     personas:
       - personaPlatformProvider
       - personaModelServing
@@ -2994,13 +2482,10 @@ controls:
         Validate and sanitize the arguments an agent passes to a tool, function, or backend
         service before they are executed.
       - >
-        This control governs the values flowing through a tool call. The receiving tool
-        or service is responsible for validating parameters independently of the calling
-        agent's apparent intent.
+        The receiving tool or service is responsible for validating parameters independently of the calling agent's apparent intent.
     guidance:
       - >
-        Apply conventional injection-prevention techniques scoped to the argument type,
-        for example:
+        Apply the injection-prevention technique that matches each argument type, for example:
       - - >
           Constrain arguments to an expected schema, type, and allowlist of values or formats,
           not freeform strings where structured input is expected.
@@ -3021,20 +2506,9 @@ controls:
           Record each rejected or sanitized argument with the calling agent, the tool, the
           argument and the check it failed, and the time.
       - >
-        Tool selection is not evidence that argument values are safe: injected content can
-        steer an agent into emitting parameters that reach a backend as a shell command, file
-        path, database query, or serialized object. The tool boundary is where classical
-        injection defenses apply.
+        Tool selection is not evidence that argument values are safe: injected content can steer an agent into emitting parameters that reach a backend as a shell command, file path, database query, or serialized object. Injection defenses apply at the tool boundary.
       - >
-        This control is distinct from {{controlInputValidationAndSanitization}}, which
-        screens adversarial queries reaching the model, and
-        {{controlOutputValidationAndSanitization}}, which screens model output before
-        consumption. It is also distinct from {{controlAgentPluginPermissions}}, which governs
-        which tools an agent may invoke and with what authority: permissions decide whether a
-        call is allowed, this control whether its arguments are safe to execute. They are
-        complementary: a permitted tool can still be driven to harm with malicious arguments.
-        Showing that this control was enforced depends on the records described above being
-        committed and retained under {{controlAuditTrailCompleteness}}.
+        Distinct from {{controlInputValidationAndSanitization}} (queries reaching the model), {{controlOutputValidationAndSanitization}} (model output before it is consumed), and {{controlAgentPluginPermissions}} (whether a tool call is allowed; this control decides whether its arguments are safe, since a permitted tool can still be driven to harm with malicious arguments).
     category: controlsApplication
     personas:
       - personaAgenticProvider
@@ -3089,10 +2563,7 @@ controls:
         destinations each legitimately requires.
     guidance:
       - >
-        In scope: model-serving endpoints, orchestration services, agents, and the tool
-        servers they run. Constraining egress keeps a compromised or misbehaving component
-        from originating arbitrary external connections, including data exfiltration and
-        command-and-control (C2) callbacks.
+        The control applies to model-serving endpoints, orchestration services, agents, and the tool servers they run. Constraining egress keeps a compromised or misbehaving component from originating arbitrary external connections, including data exfiltration and command-and-control (C2) callbacks.
       - >
         Govern component-originated connections through an egress policy or forward proxy,
         not unrestricted external access: default-deny outbound with allowlisted
@@ -3104,14 +2575,7 @@ controls:
         connection with the originating component, the destination, the policy rule relied
         on, and the time.
       - >
-        This control is distinct from {{controlInboundNetworkExposureAndSegmentation}},
-        which governs inbound exposure and segmentation: this control governs where a
-        component may send. It is distinct from {{controlInterComponentTransportSecurity}}
-        (protects the channel once permitted), {{controlModelAndDataAccessControls}}
-        (principal access to assets, not egress paths), and
-        {{controlIsolatedConfidentialComputing}} (compute/memory isolation, not the network).
-        Showing that this control was enforced depends on the records described above being
-        committed and retained under {{controlAuditTrailCompleteness}}.
+        Distinct from {{controlInboundNetworkExposureAndSegmentation}} (who may reach a service), {{controlInterComponentTransportSecurity}} (the channel once a connection is permitted), {{controlModelAndDataAccessControls}} (principal access to assets), and {{controlIsolatedConfidentialComputing}} (compute and memory isolation); this control governs which destinations a component may reach.
     category: controlsInfrastructure
     personas:
       - personaPlatformProvider
@@ -3144,12 +2608,7 @@ controls:
     title: Third-Party Capability Admission Control
     description:
       - >
-        Ensure that the third-party tools, prompts, and instruction templates an agent
-        acquires (its capabilities) are admitted against an approval policy before first use
-        and re-approved before a material change takes effect. The objective is
-        capability-set-level admission: a capability offered through runtime discovery
-        executes only after a current approval gate, and one delivered by any other route is
-        covered by the approval policy alone.
+        Ensure that the third-party tools, prompts, and instruction templates an agent acquires (its capabilities) are admitted against an approval policy before first use and re-approved before a material change takes effect. Admission is decided for each capability, not only for its provider: a capability offered through runtime discovery executes only after a current approval, and one delivered by any other route is subject to the approval policy alone.
     guidance:
       - >
         **Admission:** Favor a documented approval gate proportionate to the capability's
@@ -3160,31 +2619,11 @@ controls:
         approve, reject, and re-approval decision with the capability identity and digest,
         the providing server, the approving principal, the review evidence, and the time.
       - >
-        **Re-approval on material change:** Trigger re-approval on description, schema,
-        permission, or version change, and route capability-set changes through a reviewable
-        path, not runtime self-assertion. A change offered at runtime outside that path is
-        caught by the pin check at the negotiation handshake and returned here.
+        **Re-approval on material change:** Trigger re-approval on description, schema, permission, or version change, and route capability-set changes through a reviewable path, not runtime self-assertion. A change offered at runtime outside that path is caught by the pin check at the negotiation handshake and returned to this control for re-approval.
       - >
-        This control addresses dependency-and-update ("rug-pull") compromise, where a
-        capability benign at adoption is later swapped, re-versioned, or allowed to redefine
-        its own description, prompts and instruction templates included. The pin detects
-        changes to description, schema and declared metadata; a behavior change behind an
-        unchanged description is addressed by the re-review under {{controlToolServerVetting}}.
+        The control applies to update compromise (a rug pull), where a capability that was benign at adoption is later swapped, re-versioned, or allowed to redefine its own description, prompts and instruction templates included. The pin detects changes to description, schema and declared metadata; a behavior change behind an unchanged description is addressed by the re-review under {{controlToolServerVetting}}.
       - >
-        This control owns onboarding admission, pinning, and re-approval of the capability
-        set. It is distinct from {{controlToolServerVetting}}, which judges the
-        provider/server; {{controlToolServerSupplyChainIntegrity}}, which provenance-verifies
-        tool-server software the organization acquires and runs and owns the integrity of its
-        updates, while this control owns the review path for capability-set changes; and
-        {{controlToolRegistryAndDiscoveryIntegrity}}, which integrity-protects registered tool
-        manifests and metadata and detects changes to them. A detected change to registered
-        metadata, or a pin mismatch at a handshake, triggers this control's re-approval, and
-        this control decides whether the changed capability may execute. It is distinct from
-        {{controlAgentCapabilityNegotiation}}, which enforces the approved pin at each runtime
-        handshake (comparing identity and digest, withholding a mismatch, triggering
-        re-approval here); this control admits, pins, and re-approves what that enforcement
-        point checks. Showing that this control was enforced depends on the records described
-        above being committed and retained under {{controlAuditTrailCompleteness}}.
+        Distinct from {{controlToolServerVetting}} (the provider or server), {{controlToolServerSupplyChainIntegrity}} (provenance and integrity of tool-server software the organization runs, including its updates), {{controlToolRegistryAndDiscoveryIntegrity}} (integrity of registered tool manifests and metadata, and detection of changes to them), and {{controlAgentCapabilityNegotiation}} (enforcement of the approved pin at each runtime handshake). This control owns admission, pinning, and re-approval of the capability set, including the review path for capability-set changes: a detected metadata change or a pin mismatch at a handshake triggers this control's re-approval, and this control decides whether the changed capability may execute.
     category: controlsInfrastructure
     personas:
       - personaAgenticProvider
@@ -3220,15 +2659,7 @@ controls:
     title: Agentic Zero-Trust Posture
     description:
       - >
-        Design agentic systems to treat every component boundary — between orchestrator
-        and agent, agent and tool server, tool server and downstream API — as an explicit,
-        verified trust boundary. This posture, grounded in zero-trust
-        architecture principles ({{ref:nist-sp-800-207}}), applies at design time to
-        the system's trust topology: no implicit trust at any boundary, with trust
-        established per boundary by verification. The posture comprises three structural
-        properties, a decomposition specific to this framework, that must be present by
-        design: explicit boundary verification, assume-breach segmentation, and
-        defense-in-depth layering.
+        Design agentic systems to treat every component boundary — between orchestrator and agent, agent and tool server, tool server and downstream API — as an explicit, verified trust boundary. The posture follows zero-trust architecture ({{ref:nist-sp-800-207}}) and applies at design time to the system's trust topology. The posture has three structural properties, as grouped in this framework, that must be present by design: explicit boundary verification, assume-breach segmentation, and defense-in-depth layering.
     guidance:
       - >
         **Explicit boundary verification:** Trust at each component boundary is
@@ -3247,23 +2678,7 @@ controls:
         security, identity verification, permission narrowing, observability) are stacked
         so failure of any one layer is not a system-wide breach.
       - >
-        The individual mechanisms that enforce this posture at runtime (transport authentication,
-        credential scoping, registry-bound identity) belong to the operational controls
-        that implement it. This control addresses the architectural posture — the design
-        decision about what the system's trust topology must be. It is distinct from
-        the controls that implement individual layers of that posture: {{controlAgentPluginPermissions}}
-        enforces least-privilege narrowing and caller-authorization checks at individual
-        delegation hops; {{controlInterComponentTransportSecurity}} establishes authenticated,
-        encrypted channels; {{controlComponentIdentityProvenance}} binds runtime identity
-        to the authoritative registry at invocation time; {{controlAgentCredentialIsolation}}
-        scopes credentials to tenant boundaries; and {{controlInboundNetworkExposureAndSegmentation}}
-        and {{controlRuntimeHostIsolation}} enforce assume-breach segmentation at the network
-        and host layers. Adopting this posture commits the organization
-        to structuring those operational controls around an explicit trust topology rather
-        than deploying them individually while leaving implicit trust gaps at co-located
-        or adjacent components. The risks this control links are the ones the absence of
-        this posture leaves structurally open; they are reduced when the operational
-        controls named above are deployed.
+        Distinct from the controls that implement individual layers of this posture at runtime: {{controlAgentPluginPermissions}} (least privilege per delegation hop), {{controlInterComponentTransportSecurity}} (authenticated, encrypted channels), {{controlComponentIdentityProvenance}} (a caller's invocation-time check that the callee is the registered principal), {{controlAgentCredentialIsolation}} (tenant scoping of credentials), and {{controlInboundNetworkExposureAndSegmentation}} and {{controlRuntimeHostIsolation}} (assume-breach segmentation at the network and host layers). Adopting this posture commits the organization to structuring those controls around an explicit trust topology, leaving no implicit trust between co-located or adjacent components. The linked risks stay structurally open without this posture and are reduced when those controls are deployed.
     category: controlsGovernance
     personas:
       - personaGovernance
@@ -3297,15 +2712,10 @@ controls:
         Maintain tamper-evident telemetry across the AI system infrastructure as foundational
         evidence for compliance, security oversight, and forensic reconstruction.
       - >
-        This control addresses the infrastructure and platform layer of observability:
-        the log streams, distributed traces, and audit records produced by the components
-        the AI system runs on and through.
+        This control applies to the infrastructure and platform layer: log streams, distributed traces, and audit records from the components the AI system runs on and through.
     guidance:
       - >
-        The infrastructure in scope includes hosts, model-serving endpoints, API gateways,
-        client connections, and orchestration transport paths. The telemetry lets an
-        organization demonstrate compliance obligations and reconstruct security incidents
-        after the fact.
+        The infrastructure in scope includes hosts, model-serving endpoints, API gateways, client connections, and orchestration transport paths.
       - >
         Effective implementation provides: structured, queryable log streams from serving
         infrastructure and host-level event sources; distributed trace correlation across
@@ -3323,26 +2733,7 @@ controls:
         The requirement is that the telemetry stay complete, correlatable, and tamper-evident,
         not that it follow a particular collection topology.
       - >
-        This control is distinct from {{controlAgentObservability}}, which addresses
-        behavioral telemetry of individual agents (actions, tool invocations, reasoning);
-        complete agent-level logs do not answer whether a serving endpoint was substituted,
-        which clients connected to a model gateway, or what network activity accompanied an
-        incident. It is distinct from {{controlAuditTrailIntegrityVerification}}, which checks
-        on a cadence, against an externally held reference, that the integrity structure of
-        committed audit records still holds; this control requires the telemetry to carry that
-        structure. It is distinct from {{controlAuditTrailCompleteness}}, which requires the
-        audit record repository to hold a per-writer continuity expectation, so a sequence
-        break, an out-of-order arrival, or a writer gone quiet is reportable and reported. This
-        control's ordering is per-request, and its source monitoring for distributed
-        collection is pipeline health: it detects that a telemetry source it collects from has
-        stopped reporting. It does not judge whether an audit-record writer's records reached
-        the repository; that is record continuity, judged against the repository's per-writer
-        expectation. Where an audit writer is also a source this control collects from, both
-        may fire on the same event, for different purposes. The writer emits the continuity
-        signal under the control that owns it; this control emits it only for infrastructure
-        sources it instruments. Requiring that signal and judging audit-record writer
-        continuity against it is the repository's, and neither control depends on the other
-        widening its scope.
+        Distinct from {{controlAgentObservability}} (agent behavior telemetry): even complete agent-level logs do not show whether a serving endpoint was substituted, which clients connected to a model gateway, or what network activity accompanied an incident. Distinct from {{controlAuditTrailIntegrityVerification}} (scheduled verification of committed audit records against an externally held reference); this control requires the telemetry to carry the integrity structure that control verifies. Distinct from {{controlAuditTrailCompleteness}} (record continuity: whether each audit-record writer's records reached the repository, judged against the repository's per-writer expectation). This control's ordering is per request, and its source monitoring is pipeline health: it detects that a telemetry source it collects from has stopped reporting, and it emits the continuity signal only for infrastructure sources it instruments. Where an audit writer is also such a source, both controls may fire on the same event for different purposes; neither depends on the other widening its scope.
     category: controlsInfrastructure
     personas:
       - personaPlatformProvider
@@ -3375,34 +2766,13 @@ controls:
         interdependent parts: update management and version enforcement.
     guidance:
       - >
-        **Update management:** validate fixes and upgrades in pre-production before
-        promotion, and roll them out in stages or canaries so a patch regression is contained
-        before it reaches the full deployment.
+        **Update management:** validate fixes and upgrades in pre-production before promotion, and roll them out in stages or canaries so a patch regression is limited to an early stage rather than reaching the full deployment.
       - >
-        **Version enforcement:** maintain a registry of deployed component versions, drawing
-        on the inventory established by {{controlModelAndDataInventoryManagement}} and
-        {{controlAgentInventoryManagement}}, and remediate documented vulnerabilities on
-        risk-tiered timelines, with severity, exploitability, and exposure setting the
-        deadline, consistent with {{ref:nist-sp-800-40r4}}. Blocking or quarantining instances
-        still running a vulnerable version is the escalation when a timeline is missed or the
-        vulnerability is actively exploited, so detection drives mandatory remediation, not
-        advisory notices. Record each remediate, escalate, block or quarantine decision with
-        the instance, version, vulnerability and tier, deadline relied on, and time.
+        **Version enforcement:** maintain a registry of deployed component versions, drawing on the inventory established by {{controlModelAndDataInventoryManagement}} and {{controlAgentInventoryManagement}}, and remediate documented vulnerabilities on risk-tiered timelines, with severity, exploitability, and exposure setting the deadline, consistent with {{ref:nist-sp-800-40r4}}. Blocking or quarantining instances still running a vulnerable version is the escalation when a timeline is missed or the vulnerability is actively exploited, so remediation is required, not advisory. Record each remediate, escalate, block or quarantine decision with the instance, version, vulnerability and tier, deadline relied on, and time.
       - >
-        This control applies to AI-specific components classical patch management often
-        misses: MCP tool server instances outside conventional software asset management,
-        model serving infrastructure in cloud or container environments, and orchestration
-        framework dependencies, whose exploitable vulnerabilities accumulate silently without
-        an update process.
+        This control applies to AI components that existing patch-management processes often miss: MCP tool server instances outside conventional software asset management, model serving infrastructure in cloud or container environments, and orchestration framework dependencies. Vulnerabilities in each accumulate unnoticed when no update process governs them.
       - >
-        This control is the remediation counterpart to {{controlVulnerabilityManagement}},
-        which identifies and monitors vulnerabilities in production; this control closes the
-        detect-to-remediate loop. It is distinct from {{controlIncidentResponseManagement}}
-        (response to active incidents, including rollback of a faulty update during one) and
-        {{controlSecureByDefaultMLTooling}} (selecting secure-by-default tooling at initial
-        deployment); the standing update cadence here operates in normal operations. Showing
-        that this control was enforced depends on the records described above being committed
-        and retained under {{controlAuditTrailCompleteness}}.
+        Distinct from {{controlVulnerabilityManagement}} (detection; this control is its remediation counterpart), {{controlIncidentResponseManagement}} (active incidents, including rollback of a faulty update), and {{controlSecureByDefaultMLTooling}} (tool selection at initial deployment); this control governs the standing update cadence in normal operations.
     category: controlsInfrastructure
     personas:
       - personaPlatformProvider
@@ -3448,37 +2818,16 @@ controls:
         of authority, not of any mechanism expressing it: credentials are the usual expression,
         but a one-way write path into write-once media satisfies the first without one.
       - >-
-        Where a recorded workload's operator also operates its store, that operator arranges the
-        separation: holding both roles is the ordinary case for separation of duties, not an exemption.
+        An operator that runs both the recorded workload and its audit store is not exempt: it must still apply the separations above to the store it runs, which is the case separation of duties exists for.
       - >-
         The obligation does not attach to the components that write to the store: an emitter can
         produce complete and accurate records and still not guarantee they survive an adversary holding
         administrative authority over the workload being recorded. That adversary is frequently the
         recorded workload itself, which is why a component cannot be its own audit authority.
       - >-
-        Omitting the third leaves the first two asserted rather than evidenced — though not falsifiable
-        on its own, since self-recorded administrative actions land in the same trail an administrator
-        can rewrite; only the externally held reference point of {{controlAuditTrailIntegrityVerification}}
-        closes that. NIST SP 800-53 states these as enhancements to the protection of audit information
-        — AU-9(4), AU-9(5) and AU-9(6) for the authority separation, and AU-9(2) and AU-9(7) for
-        the administrative plane, which it frames topologically ({{ref:nist-sp-800-53r5}}). This
-        control states that in control-plane terms; the topological form remains stronger wherever
-        an adversary reaches host or hypervisor privilege, since a co-located store falls to that
-        adversary regardless of logical partitioning. The EU AI Act divides them similarly, separating
-        recording under Article 12 from the duty to keep records under Articles 19 and 26(6) ({{ref:eu-ai-act-2024}}).
+        Without self-recording, the separated authority and the external administrative plane are asserted rather than evidenced. Self-recording alone is not enough, because those records land in the same trail an administrator can rewrite; the externally held reference point of {{controlAuditTrailIntegrityVerification}} closes that gap. NIST SP 800-53 lists these as enhancements to the protection of audit information: AU-9(4), AU-9(5), and AU-9(6) for the authority separation, and AU-9(2) and AU-9(7) for the administrative plane, which it frames topologically ({{ref:nist-sp-800-53r5}}). This control states the administrative-plane requirement in control-plane terms. The topological form is stronger wherever an adversary reaches host or hypervisor privilege, since a co-located store falls to that adversary regardless of logical partitioning. The EU AI Act draws a similar line, separating recording under Article 12 from the duty to keep records under Articles 19 and 26(6) ({{ref:eu-ai-act-2024}}).
       - >-
-        This control, with {{controlAuditTrailCompleteness}} and {{controlAuditTrailIntegrityVerification}},
-        divides by the question the trail must answer — who could have changed it, whether everything
-        reached it, and whether what reached it still stands — not by the properties within an
-        answer: here the separated administrative plane does not by itself subsume separated authority:
-        it holds against an adversary who has compromised or operates the recorded workload only
-        when no credential that workload holds carries data-plane rights beyond append, since a
-        compromised writer credential with read or delete rights acts on the trail without
-        touching the administrative plane; self-recording makes either checkable. {{controlResourceAuthorizationEnforcement}}
-        carries least-privilege and privilege-separation for service and tool-integration permission
-        scope, but is an application-layer control that does not reach this component and names
-        neither the append/read/delete triad over the audit record nor where its administrative
-        plane sits.
+        Distinct from {{controlAuditTrailCompleteness}} (whether every record reached the trail) and {{controlAuditTrailIntegrityVerification}} (whether committed records still stand); this control answers who could have changed the trail. Within that answer, the separated administrative plane does not replace separated authority: it holds against an adversary who has compromised or operates the recorded workload only when no credential that workload holds carries data-plane rights beyond append, because a compromised writer credential with read or delete rights can act on the trail without touching the administrative plane. Self-recording makes each property checkable. Distinct from {{controlResourceAuthorizationEnforcement}} (application-layer permission scope for services and tool integrations), which does not reach this component and names neither the append, read, and delete separation over the audit record nor where its administrative plane sits.
     category: controlsInfrastructure
     personas:
       - personaPlatformProvider
@@ -3521,85 +2870,16 @@ controls:
     title: Audit Trail Completeness
     description:
       - >-
-        Ensure that every record which should have entered the trail held in
-        {{componentAuditRecordRepository}}, including the decision records of enforcement points,
-        did enter it and remains for as long as it should. The
-        objective is that absence becomes reportable and reported. This control has three parts: verified
-        commitment on the write path, a stated contract for failure and expiry, and a continuity
-        expectation held across writers.
+        Ensure that every record which should have entered the trail held in {{componentAuditRecordRepository}}, including the decision records of enforcement points, did enter it and remains for as long as it should. Other controls rely on these records as evidence that they were enforced. A missing record then becomes reportable and is reported. This control has three parts: verified commitment on the write path, a stated contract for failure and expiry, and a continuity expectation held across writers.
     guidance:
       - >-
-        **Verified commitment on the write path.** A record has entered the trail only when the
-        repository acknowledges it. The store authenticates itself as the write destination and
-        returns an acknowledgement of durable commitment attributable to that identity; a success
-        response from an endpoint that cannot present the repository's identity is not a
-        commitment. This defeats write-path redirection by address rewrite alone, where an
-        emitter's destination is reconfigured or impersonated so records are accepted and
-        discarded. An adversary who also rewrites the emitter's trust anchors still diverts
-        records; the continuity expectation can surface the silence unless that adversary also
-        supplies the continuity signal.
+        **Verified commitment on the write path.** A record has entered the trail only when the repository acknowledges it. The store authenticates itself as the write destination and returns an acknowledgement of durable commitment attributable to that identity; a success response from an endpoint that cannot present the repository's identity is not a commitment. An attacker can no longer redirect the write path (reconfiguring or impersonating an emitter's destination so records are accepted and then discarded) just by changing the destination address. Redirection now also requires rewriting the emitter's trust anchors, a case the continuity expectation below can detect unless the attacker also supplies the continuity signal.
       - >-
-        **A stated contract for failure and expiry.** For each class of event the store states
-        what a failed commit means (the recorded operation blocks until its record is durable, or
-        proceeds with the failure recorded and alerted) and a minimum retention period, with
-        capacity provisioned so ordinary volume does not consume it. Decision records produced by
-        enforcement controls (admit or deny, approve or reject, verify pass or fail) are a class
-        of event the trail commits and retains. Their failure posture is stated per class: by
-        default a deny or reject is not silently dropped, and whether a failed commit blocks the
-        decision or lets it proceed with the failure alerted is an explicit per-class choice,
-        because an enforcement point that fails open on a deny leaves the consequential decision
-        unrecorded. Their minimum retention is set by the deploying organization's accountability
-        obligations. NIST SP 800-53 assigns the failure posture to the organization under AU-5
-        and storage capacity to the medium under AU-4 ({{ref:nist-sp-800-53r5}}). A regulatory
-        retention period is a floor, not a target: the EU AI Act requires providers and deployers
-        to keep logs under their control for at least six months ({{ref:eu-ai-act-2024}}).
-        Within that floor, overwriting the oldest records is not an acceptable response to
-        storage pressure,
-        although AU-5 permits it, because flooding a store until records of interest age out is
-        an attack technique; on exhaustion the store falls back to its stated commit posture.
-        Early expiry is an administrative action; this control depends on
-        {{controlAuditRecordRepositoryIndependence}} to govern it.
+        **A stated contract for failure and expiry.** For each class of event the store states what a failed commit means (the recorded operation blocks until its record is durable, or proceeds with the failure recorded and alerted) and a minimum retention period, with capacity provisioned so ordinary volume does not consume it. Decision records produced by enforcement controls (admit or deny, approve or reject, verify pass or fail) are a class of event the trail commits and retains. Their failure posture is stated per class: by default a deny or reject is not silently dropped, and whether a failed commit blocks the decision or lets it proceed with the failure alerted is an explicit choice, because an enforcement point that fails open on a deny leaves the consequential decision unrecorded. Their minimum retention is set by the deploying organization's accountability obligations. NIST SP 800-53 assigns the failure posture to the organization under AU-5 and storage capacity to the medium under AU-4 ({{ref:nist-sp-800-53r5}}). A regulatory retention period is a floor, not a target: the EU AI Act requires providers and deployers to keep logs under their control for at least six months ({{ref:eu-ai-act-2024}}). Within that floor, overwriting the oldest records is not an acceptable response to storage pressure, although AU-5 permits it: an adversary can flood the store until records of interest age out. On exhaustion the store falls back to its stated commit posture. Early expiry is an administrative action; this control depends on {{controlAuditRecordRepositoryIndependence}} to govern it.
       - >-
-        **A continuity expectation held across writers.** The store requires of each writer a
-        signal from which continuity can be judged and holds that expectation itself. The writer
-        emits the signal under the control that owns that writer; the store requires and judges
-        it, so a sequence break, an out-of-order arrival, or a writer gone quiet is reportable
-        rather than a silent hole. A continuity break raises an alert on a path outside the
-        writer's control, following the alerting pattern
-        {{controlAuditTrailIntegrityVerification}} uses for a verification failure, without
-        depending on that control. Sequence numbers,
-        heartbeats, and writer manifests realize the signal; they are not the requirement. This
-        is the half of the trail no emitter can attest to: a suppressed emitter is
-        indistinguishable from an idle one from its own vantage point, so only the store's
-        expectation can notice a writer terminated, silenced, or redirected. The expectation does
-        not detect a compromised emitter that fabricates heartbeats or sequence numbers; a signal
-        the writer cannot mint for itself narrows that case, and what remains is residual. The
-        roster of expected writers includes non-agent writers (enforcement points, decision
-        points, identity and registry services), not only agents. It is administrative state of
-        the store; this control depends on the self-recording property of
-        {{controlAuditRecordRepositoryIndependence}} for roster changes, since otherwise
-        deregistering a writer silently retires its expectation. A non-agent writer is reconciled
-        against the decision points declared for the owning control's deployment, exposing an
-        enforcement point that was never registered; agent writers are reconciled against
-        {{controlAgentInventoryManagement}}, on which this control depends for that case.
+        **A continuity expectation held across writers.** The store requires of each writer a signal from which continuity can be judged and holds that expectation itself. The writer emits the signal under the control that owns that writer; the store requires and judges it, so a sequence break, an out-of-order arrival, or a writer gone quiet is reportable rather than a silent hole. A continuity break raises an alert on a path outside the writer's control, following the alerting pattern {{controlAuditTrailIntegrityVerification}} uses for a verification failure, without depending on that control. Sequence numbers, heartbeats, and writer manifests realize the signal; they are not the requirement. No emitter can attest to its own absence: a writer that is terminated, silenced, or redirected cannot report it, so only the store's expectation can notice. The expectation does not detect a compromised emitter that fabricates heartbeats or sequence numbers; a signal the writer cannot mint for itself narrows that case, and what remains is residual. The roster of expected writers includes non-agent writers (enforcement points, decision points, identity and registry services), not only agents. The roster is administrative state of the store, so roster changes fall under the self-recording property of {{controlAuditRecordRepositoryIndependence}}; otherwise a writer could be deregistered and its expectation removed without any record. A non-agent writer is reconciled against the decision points declared for the owning control's deployment, exposing an enforcement point that was never registered; agent writers are reconciled against {{controlAgentInventoryManagement}}, on which this control depends for that case.
       - >-
-        Neither {{controlInterComponentTransportSecurity}} nor
-        {{controlComponentIdentityAuthentication}} supplies commitment: a protected channel to a
-        properly identified peer can still end at an endpoint that discards what it receives.
-        {{controlAIInfrastructureObservability}} emits the continuity signal only for
-        infrastructure sources it instruments, its scope being per-request ordering rather than
-        per-writer continuity, and {{controlAgentObservability}} does not reach ordering at all;
-        this control depends on neither widening. Detecting that a telemetry source has stopped
-        reporting into the collection pipeline is {{controlAIInfrastructureObservability}}'s, as
-        pipeline health; judging an audit-record writer's continuity against the repository's
-        expectation is this control's, as record continuity. Where an audit writer is also a
-        source {{controlAIInfrastructureObservability}} collects from, both may fire on the same
-        event, for different purposes. This control and {{controlAuditTrailIntegrityVerification}}
-        divide the trail's failure modes: this control addresses records that never became
-        durable or were lost to a retention or expiry failure; that control addresses records
-        altered while durable. Deletion of a committed record, detected against the independently
-        held reference point, including removal before minimum retention through an unauthorized
-        change to the retention schedule, is that control's and not this one's.
+        Distinct from {{controlInterComponentTransportSecurity}} and {{controlComponentIdentityAuthentication}}, which protect the channel and identify the peer but do not confirm that the endpoint keeps what it receives. Distinct from {{controlAIInfrastructureObservability}} (pipeline health: detecting that a telemetry source has stopped reporting; it emits the continuity signal only for infrastructure sources it instruments) and {{controlAgentObservability}} (no ordering); this control judges each audit-record writer's continuity against the repository's expectation and does not depend on either being widened. Where an audit writer is also a source {{controlAIInfrastructureObservability}} collects from, both may fire on the same event for different purposes. Distinct from {{controlAuditTrailIntegrityVerification}} (records altered or deleted while durable, including removal before minimum retention through an unauthorized change to the retention schedule); this control applies to records that never became durable or were lost to a retention or expiry failure.
     category: controlsInfrastructure
     personas:
       - personaPlatformProvider
@@ -3642,12 +2922,7 @@ controls:
     title: Audit Trail Integrity Verification
     description:
       - >-
-        Protect the integrity of records committed to the trail in
-        {{componentAuditRecordRepository}} for as long as they are retained, ensuring that
-        unauthorized modification or deletion of a committed record is detected, with detection
-        bounded by the externally held reference point the trail is verified against. This control has
-        two parts: a tamper-evident record structure, and independent verification of that structure
-        on a defined cadence.
+        Protect the integrity of records committed to the trail in {{componentAuditRecordRepository}} for as long as they are retained, so that unauthorized modification or deletion of a committed record is detected. Detection is bounded by the externally held reference point the trail is verified against. This control has two parts: a tamper-evident record structure, and independent verification of that structure on a defined cadence.
     guidance:
       - >-
         **Tamper-evident record structure.** Records are held so that altering or removing one after
@@ -3655,34 +2930,11 @@ controls:
         each record to its predecessors, or an equivalent binding a later edit cannot silently
         satisfy. The cryptographic form is AU-9(3) ({{ref:nist-sp-800-53r5}}).
       - >-
-        **Independent verification on a cadence.** A verifier that does not run under the authority
-        of the recorded workloads checks the structure on a defined schedule, not only during an
-        investigation, and a verification failure raises an alert on the same path as a security
-        incident. A principal holding full authority over the store can rewrite the trail and its
-        structure together into a self-consistent whole, so the verifier checks against a reference
-        point held outside that authority and committed to periodically; this bounds how far back
-        such a rewrite can reach undetected. Publishing a hash-chain head or Merkle tree root to an
-        independent witness is the common realization; an independently retained copy or an outside
-        countersignature serves the same purpose for a trail structured otherwise.
+        **Independent verification on a cadence.** A verifier that does not run under the authority of the recorded workloads verifies the structure on a defined schedule, not only during an investigation, and a verification failure raises an alert on the same path as a security incident. A principal with full authority over the store can rewrite the trail and its structure together so they remain consistent. The verifier therefore verifies the trail against a reference point held outside that authority and committed to periodically, which bounds how far back such a rewrite can go undetected. Publishing a hash-chain head or Merkle tree root to an independent witness is the common realization; an independently retained copy or an outside countersignature serves the same purpose for a trail structured otherwise.
       - >-
-        Detectability is not detection — an integrity structure nothing verifies produces no
-        evidence, and a flat log file offers nothing to verify at all.
+        An integrity structure that nothing verifies produces no evidence, and a flat log file offers nothing to verify.
       - >-
-        The tamper-evident structure restates for the repository the requirement
-        {{controlAIInfrastructureObservability}} places on the telemetry it covers. The restatement
-        is deliberate: a verification obligation needs a stated object, and this control adds the
-        verification that requirement lacks. This control and {{controlAuditTrailCompleteness}}
-        divide the trail's failure modes: records altered or deleted while they were durable, detected
-        against the witnessed structure, and records that never became durable or were lost to a
-        retention or expiry failure. Removal of a committed record before its minimum retention,
-        including through an unauthorized change to the retention schedule, is detected as
-        deletion of a committed record under this control. It differs from
-        {{controlAuditRecordRepositoryIndependence}}: independence determines who could have
-        rewritten the trail, this control whether anyone did — which is why the verifier and the
-        reference point sit outside the authority independence establishes, and why that reference
-        is what makes independence's self-recording property checkable. {{controlThreatDetection}}
-        and {{controlIncidentResponseManagement}} consume the trail as evidence and depend on this
-        control for the evidentiary value of what they read.
+        The tamper-evident structure mirrors, for the repository, the requirement {{controlAIInfrastructureObservability}} places on the telemetry it collects, so the verification has a stated object; this control adds the verification that requirement lacks. Distinct from {{controlAuditTrailCompleteness}} (records that never became durable or were lost to a retention or expiry failure); this control applies to records altered or deleted while durable, detected against the witnessed structure, including removal before minimum retention through an unauthorized change to the retention schedule. Distinct from {{controlAuditRecordRepositoryIndependence}} (who could have rewritten the trail); this control shows whether anyone did, so its verifier and reference point sit outside the authority that control establishes and make its self-recording property checkable. {{controlThreatDetection}} and {{controlIncidentResponseManagement}} rely on this control for the evidentiary value of the trail they consume.
     category: controlsInfrastructure
     personas:
       - personaPlatformProvider

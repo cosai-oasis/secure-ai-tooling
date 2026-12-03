@@ -3548,44 +3548,31 @@ risks:
         — mail, calendar, files, finance, ticketing, CRM — through a single brokering
         or aggregation layer (an MCP gateway, an A2A or UCP intermediary, or an agentic
         platform's connector hub) so the agent can compose those services in one session.
-        Concentrated Access Enabling Cross-Service Correlation occurs when that single
-        layer holds simultaneous, broadly-scoped access to disparate services, so a partial
-        compromise of the layer — a leaked token, a confused-deputy invocation, or a foothold
-        on the broker host — yields reach across all of them at once. The attacker then
+        This risk occurs when that layer holds simultaneous, broadly scoped access to these
+        services, so a partial compromise of the layer (a leaked token, a confused-deputy invocation,
+        or a foothold on the broker host) yields reach across all of them at once. The attacker then
         correlates and aggregates data pulled from each service to assemble a comprehensive
         profile of the affected users or organizations.
       - >
-        This is the agentic expression of a classical principle: the concentration violates
-        segregation of access ({{ref:cwe-653}}, Insufficient Compartmentalization) and
-        least-privilege scoping. The privacy harm is the long-studied aggregation problem
-        — individually innocuous records (a calendar entry, a shipping address, a transaction
+        The concentration violates segregation of access ({{ref:cwe-653}}, Insufficient Compartmentalization)
+        and least privilege. The privacy harm is the aggregation problem: individually innocuous
+        records (a calendar entry, a shipping address, a transaction
         memo) become identifying and exploitable once one actor can join them across previously-segregated
         systems. A shared single-sign-on broker, an over-scoped OAuth service account,
         or a data-warehouse account that fronts many backends produces the same single-point
-        cross-service exposure. The AI-specific amplifier is that agentic brokers are
-        designed to hold broad, multi-service scope concurrently and exercise it autonomously
-        without per-step human verification, so the concentrated surface is larger and
-        is exercised continuously rather than on demand.
+        cross-service exposure. Agentic brokers are designed to hold broad, multi-service scope
+        at once and use it autonomously without per-step human verification, so the concentrated
+        surface is larger and in continuous use rather than used on demand.
       - >
-        The exposure is present wherever a single layer mediates access to multiple disparate
-        services without partitioning that access by service, session, or task; wherever
-        the credentials or connection that layer holds are broadly scoped rather than
-        reduced to the minimum services a given task requires; and wherever the data flowing
-        through the broker is not minimized to what each request needs. Any of these lets
-        a foothold confined to one layer become correlated visibility across every service
-        the layer can reach.
+        The exposure is present wherever one layer mediates access to multiple services without
+        partitioning that access by service, session, or task, holds credentials broader than
+        a given task requires, or passes more data than each request needs.
       - >
-        This risk is distinct from {{riskSensitiveDataDisclosure}}, which covers the model
-        disclosing sensitive data it already holds; here the harm is an attacker joining
-        factual data across services reachable from one concentrated layer. It is distinct
-        from {{riskInferredSensitiveData}}, which is model-side inference of unstated
-        attributes, whereas this is attacker-side correlation of real records. It is distinct
-        from {{riskCrossTenantCredentialPropagation}}, which is lateral movement across
-        tenant boundaries through shared credentials; this risk is cross-service aggregation
-        within a victim's own authorized scope, concentrated at one layer. It is also
-        distinct from {{riskExcessiveDataHandlingDuringInference}}, which is the platform
-        over-collecting user data, whereas this is an adversary exploiting concentrated
-        breadth of access.
+        Distinct from {{riskSensitiveDataDisclosure}} (the model disclosing data it holds), {{riskInferredSensitiveData}}
+        (model-side inference of unstated attributes), {{riskCrossTenantCredentialPropagation}}
+        (movement across tenant boundaries), and {{riskExcessiveDataHandlingDuringInference}}
+        (platform over-collection) — this risk is an attacker correlating real records across
+        services reachable from one layer, within the victim's own authorized scope.
       - >
         Potential impacts include comprehensive victim profiling that enables sophisticated
         spear-phishing, extortion, and identity theft, large-scale privacy violation,
@@ -3610,13 +3597,11 @@ risks:
         all four at once; by joining travel itineraries (calendar), receipts (drive),
         and card memos (payments) the attacker assembles a movement-and-finance profile
         precise enough to drive targeted extortion — an exposure none of the four services
-        would have produced in isolation. A real 2026 breach demonstrates this mechanism
-        at scale: a single compromised OAuth token belonging to an employee of an agentic
-        integration platform was used to pivot into an internal monitoring tool and reach
+        would have produced in isolation. In a 2026 breach, a single compromised OAuth token
+        belonging to an employee of an agentic integration platform was used to pivot into an internal monitoring tool and reach
         a shared credential cache, exposing roughly 10,242 tokens and API keys spanning
         every third-party service (GitHub, Slack, Jira, HubSpot, Linear, Notion, Google
-        Calendar) that customers had connected through the platform — one leaked credential
-        functioning as a skeleton key across every connected service at once ({{ref:material-2026-composio-breach}}).
+        Calendar) that customers had connected through the platform ({{ref:material-2026-composio-breach}}).
     tourContent:
       introduced:
         - >
@@ -3668,8 +3653,8 @@ risks:
     shortDescription:
       - >
         Extended agentic and conversational sessions keep session tokens, cached authorization,
-        and accumulated session state valid for long windows, so classical session-handling
-        weaknesses — fixation, missing token rotation, no timeout, and authorization that
+        and accumulated session state valid for long windows, so session-handling weaknesses
+        — fixation, missing token rotation, no timeout, and authorization that
         is never re-evaluated — gain a far larger exploitation window than short request/response
         sessions.
     longDescription:
@@ -3680,51 +3665,39 @@ risks:
         that remain open across many tool invocations. Long-Lived Session State Weakness
         is the risk that the session-handling mechanics — how the session identifier is
         established, rotated, timed out, bound, and re-authorized — do not account for
-        this extended duration, so the temporal window in which a session token, a cached
-        authorization decision, or accumulated session state can be abused is correspondingly
-        large.
+        this extended duration, so a session token, cached authorization decision, or accumulated
+        session state stays abusable for a correspondingly long window.
       - >
-        This is the AI-specific extension of classical session-management weaknesses catalogued
-        in {{ref:owasp-session-management-cheat-sheet}} and {{ref:nist-sp-800-63b-session}}:
+        The underlying weaknesses are cataloged in {{ref:owasp-session-management-cheat-sheet}}
+        and {{ref:nist-sp-800-63b-session}}:
         session fixation (an attacker pre-seeds a session identifier that the victim then
         authenticates into), missing session token rotation (a token captured once remains
         valid for the entire conversation), absent idle and absolute session timeouts
         (a session never expires while the application is in use), and stale authorization
         (an authorization decision made once at session start is never re-evaluated, so
         a user whose entitlements are revoked mid-conversation continues to act with the
-        original scope). The AI-specific amplifier is that these sessions are deliberately
-        long-lived and that an agent autonomously continues to act under the established
-        session without any human re-affirmation, so a window that classical guidance
-        keeps short by design is, here, intentionally extended.
+        original scope). In agentic systems these sessions are deliberately long-lived and the
+        agent keeps acting under them without human re-affirmation, so a window that session-management
+        guidance keeps short is intentionally extended.
       - >
         The exposure is present wherever a session identifier is not rotated after authentication
-        or privilege change, wherever sessions lack both idle and absolute timeouts, wherever
-        authorization for in-session actions is evaluated only once at session establishment
-        rather than re-checked as the session continues, and wherever conversational or
-        agent session state accumulated over a long session is not bounded or re-validated.
-        The duration of the session is the differentiator: the same handling weakness
-        on a short request/response session presents a small window, while on a long-lived
-        session it presents a persistent one.
+        or privilege change, sessions lack idle and absolute timeouts, in-session authorization
+        is checked only at session start, or accumulated session state is not bounded or re-validated.
       - >
-        This risk is distinct from {{riskMCPTransportHijacking}}, which covers an attacker
-        intercepting, modifying, or replaying messages on the transport channel; that
-        risk concerns the channel in transit, while this risk concerns the lifecycle and
-        re-evaluation of the session itself and applies even on a fully encrypted, mutually
-        authenticated channel. It is distinct from {{riskStaleAgentIdentityBinding}},
-        in which an agent's identity persists after the underlying model artifact is swapped;
-        this risk concerns the session and user-authorization context going stale over
-        time regardless of the model behind the agent. It is distinct from {{riskCrossTenantCredentialPropagation}},
-        which covers credentials crossing tenant boundaries in space; this risk concerns
-        staleness within a single session over time. It is distinct from {{riskExcessiveDataHandlingDuringInference}},
-        which covers privacy and retention of user data; this risk concerns the security
-        of the session-handling state itself.
+        Distinct from {{riskMCPTransportHijacking}} (interception, modification, or replay of
+        messages in transit) — this concerns the session's lifecycle and re-authorization and
+        holds even on an encrypted, mutually authenticated channel. Distinct from {{riskStaleAgentIdentityBinding}}
+        (agent identity outliving a model swap) — this concerns session and user-authorization
+        context going stale regardless of the model. Distinct from {{riskCrossTenantCredentialPropagation}}
+        (credentials crossing tenant boundaries) — this concerns staleness within one session
+        over time. Distinct from {{riskExcessiveDataHandlingDuringInference}} (privacy and retention
+        of user data) — this concerns the security of the session-handling state itself.
       - >
         Potential impacts include session hijacking that grants an attacker the victim's
         full in-session authority, continued action under authorization that should have
         been revoked, and abuse of a captured long-lived token across many tool invocations.
-        Because the session and its credentials remain valid, the breach is difficult
-        to detect: the agent continues to authenticate normally while the session has
-        been fixed, stolen, or has outlived the authority it was granted.
+        The breach is hard to detect because the session and its credentials remain valid
+        and the agent continues to authenticate normally.
     category: risksDeploymentAndInfrastructure
     personas:
       - personaAgenticProvider
@@ -3738,20 +3711,16 @@ risks:
       - controlSessionCredentialBindingAndLifecycle
     examples:
       - >
-        Persistent conversational and agentic sessions are designed to remain open across
-        long durations and many tool calls. When the session identifier issued at authentication
-        is never rotated and the session carries no idle or absolute timeout, a token
-        captured once — for example from a client log, a proxy, or a compromised endpoint
-        — remains usable for the full life of the conversation, granting the attacker
-        session hijack: full standing access under the original authorization even after
-        the user's entitlements have been reduced or revoked. Facebook's September 2018
-        "View As" breach demonstrates this harm at scale in production: a code defect
-        caused Facebook to mint access tokens carrying full mobile-app-level session privileges
+        When the session identifier issued at authentication is never rotated and the session
+        carries no idle or absolute timeout, a token captured once — for example from a client
+        log, a proxy, or a compromised endpoint — remains usable for the full life of the conversation,
+        giving the attacker full standing access under the original authorization even after
+        the user's entitlements have been reduced or revoked. In Facebook's September 2018
+        "View As" breach, a code defect caused Facebook to mint access tokens carrying full mobile-app-level session privileges
         that were never re-scoped or re-validated as context changed; attackers stole
         roughly 30 million of these standing tokens and used them for continued, non-reauthenticated
         account access until Facebook force-reset around 90 million tokens ({{ref:meta-2018-view-as-breach}}).
-        CircleCI's January 2023 breach is a second, session-specific precedent: an attacker
-        reused a single stolen, already-past-2FA SSO session cookie to retain valid production
+        In CircleCI's January 2023 breach, an attacker reused a single stolen, already-past-2FA SSO session cookie to retain valid production
         access with no re-authentication required for the duration of its validity ({{ref:circleci-2023-incident-report}}).
     tourContent:
       introduced:
@@ -3817,28 +3786,21 @@ risks:
         as a legitimate principal at this boundary because authentication of the requester
         is weak, optional, or misconfigured. The attacker then operates under a borrowed
         identity: invoking tools, reading or writing resources, and emitting actions that
-        are attributed to the impersonated client. This is the authentication-weakness
-        root cause of impersonation, distinct from downstream identity-lifecycle and attribution
-        failures.
+        are attributed to the impersonated client.
       - >
-        This risk is the agentic instance of a classical security problem rather than
-        a novel AI failure mode. It maps directly to STRIDE Spoofing and to long-standing
-        endpoint-authentication weaknesses: bearer tokens accepted without proof of possession,
+        This risk maps to STRIDE Spoofing and to endpoint-authentication weaknesses: bearer
+        tokens accepted without proof of possession,
         missing or one-way TLS where mutual authentication is required, default or shared
         service credentials, and endpoints that expose privileged operations without authenticating
         the caller at all. The reference posture is zero-trust enforcement (NIST SP 800-207):
         every request to a protected resource passes a policy enforcement point (PEP)
         that verifies the requester's asserted identity against a policy decision point
-        (PDP) before access is granted. The amplifier in agentic systems is that emerging
-        protocols frequently leave requester authentication to the deployer and ship with
-        permissive defaults, so the weakness is a configuration norm rather than an exception.
+        (PDP) before access is granted. In agentic systems, emerging protocols often leave
+        requester authentication to the deployer and ship with permissive defaults, so weak
+        authentication is a common default configuration rather than an exception.
       - >
-        The vulnerability arises wherever a service accepts a request without strongly
-        verifying the identity of the requesting principal: endpoints that trust a bearer
-        token without binding it to the holder, that omit mutual authentication on agent-to-service
-        hops, that accept self-asserted client identifiers, that rely on network position
-        as a proxy for identity, or that ship with shared or default credentials. Attack
-        vectors include presenting a stolen or replayed token, connecting to an unauthenticated
+        The weakness also includes endpoints that accept self-asserted client identifiers
+        or rely on network position as a proxy for identity. Attack vectors include presenting a stolen or replayed token, connecting to an unauthenticated
         or weakly authenticated endpoint, and exploiting a misconfigured trust anchor
         to forge an accepted identity. The impersonation succeeds at the authentication
         boundary, before any per-action authorization or per-tenant scoping is evaluated.
@@ -3851,16 +3813,11 @@ risks:
         response, and compliance violations where authenticated, attributable access is
         mandated.
       - >
-        {{riskShadowAndUnknownAgents}} addresses identities that operate outside lifecycle
-        controls because they were never registered; this risk addresses an attacker actively
-        impersonating a registered, legitimate principal by defeating weak authentication.
-        {{riskAgentDelegationChainOpacity}} addresses inability to reconstruct the delegation
-        chain even when each authentication step succeeds; this risk addresses the authentication
-        step itself being defeated. {{riskCrossTenantCredentialPropagation}} addresses
-        a valid credential leaking across tenant boundaries; this risk addresses acceptance
-        of an unverified or forged credential at the endpoint. {{riskMCPTransportHijacking}}
-        addresses interception or modification of the channel; this risk addresses the
-        principal-authentication decision the endpoint makes regardless of channel security.
+        Distinct from {{riskShadowAndUnknownAgents}} (unregistered identities), {{riskAgentDelegationChainOpacity}}
+        (an unreconstructable delegation chain even when each authentication succeeds), {{riskCrossTenantCredentialPropagation}}
+        (a valid credential leaking across tenants), and {{riskMCPTransportHijacking}} (interception
+        or modification of the channel) — this risk is an attacker defeating weak authentication
+        to be accepted as a registered principal, regardless of channel security.
     category: risksDeploymentAndInfrastructure
     personas:
       - personaAgenticProvider
@@ -3880,14 +3837,12 @@ risks:
         defines OAuth-based authorization for MCP servers but leaves enforcement to the
         deployer; servers configured without it, or that accept bearer tokens without
         validating audience and issuer, accept any holder of a token as the corresponding
-        principal — the authentication-boundary weakness this risk describes.
+        principal.
       - >
         A 2025 internet-wide scan fingerprinted 1,862 internet-exposed MCP servers and
         manually verified a 119-server sample; all 119 responded to unauthenticated, protocol-compliant
         tools/list requests and freely disclosed their internal tool capabilities without
-        validating requester identity ({{ref:knostic-2025-mcp-server-mapping}}) — any
-        caller was accepted as a legitimate client, at scale, in production deployments,
-        confirming this is not a theoretical gap.
+        validating requester identity ({{ref:knostic-2025-mcp-server-mapping}}).
     tourContent:
       introduced:
         - >
@@ -3952,41 +3907,31 @@ risks:
         identity holds, rather than being constrained to what the originating principal
         is authorized to do.
       - >
-        This is the classical broken-access-control failure — improper authorization ({{ref:cwe-285}}),
-        missing function-level authorization ({{ref:cwe-862}}), and improper privilege
-        management ({{ref:cwe-269}}), the same class OWASP catalogs as broken function-level
-        (BFLA) and broken object-level (BOLA) authorization — relocated to the agent-to-tool
-        boundary. Long-standing patterns recur unchanged: an over-broad service account
-        or role grant, an ACL that defaults open, a privileged credential reused across
-        actions, or an endpoint that authenticates the caller but never authorizes the
-        specific action against the specific object. The AI-specific amplifier is that
-        an autonomous agent — not a fixed application route — chooses which tool or resource
-        call to make based on model reasoning, and its capability set expands dynamically
-        through tool and server discovery, so a missing or misconfigured authorization
-        check is reachable through an unpredictable and growing set of actions.
+        This is broken access control at the agent-to-tool boundary: improper authorization
+        ({{ref:cwe-285}}), missing function-level authorization ({{ref:cwe-862}}), and improper
+        privilege management ({{ref:cwe-269}}), which OWASP catalogs as broken function-level
+        (BFLA) and object-level (BOLA) authorization. Common patterns include an over-broad service
+        account or role grant, an ACL that defaults open, a privileged credential reused across
+        actions, or an endpoint that authenticates the caller but never authorizes the specific
+        action against the specific object. In agentic systems, the agent rather than a fixed
+        application route chooses which tool or resource to call, and its capability set grows
+        through tool and server discovery, so a missing or misconfigured check is reachable through
+        an unpredictable and growing set of actions.
       - >
-        The exposure is present wherever a tool or resource call is gated only by authentication
-        and not by a per-action, per-object authorization decision; wherever the agent's
-        standing service identity is used directly instead of an authorization scoped
-        to the originating principal; wherever roles, ACLs, or trust relationships are
-        misconfigured such that the effective grant exceeds intent; and wherever the PEP
-        is enforced at only one layer (for example application but not the tool server,
-        or the proxy but not the backend) so a request can reach a privileged operation
-        through the unguarded path. Under a zero-trust model every such hop is expected
-        to re-evaluate authorization against the principal and the requested operation;
-        the gap is that the agent boundary frequently does not.
+        The exposure is present wherever a tool or resource call is gated by authentication
+        but not by a per-action, per-object authorization decision; the agent's standing service
+        identity is used instead of an authorization scoped to the originating principal; misconfigured
+        roles, ACLs, or trust relationships grant more than intended; or the PEP is enforced
+        at only one layer (for example the application but not the tool server, or the proxy
+        but not the backend), leaving an unguarded path to a privileged operation.
       - >
-        This risk is the authorization-enforcement core that several adjacent risks specialize.
-        {{riskAgenticDelegationConfusedDeputy}} covers the specific case where a higher-privilege
-        deputy acts on behalf of a lower-privilege caller across a delegation boundary
-        without checking the caller's authority; this risk is the broader failure to enforce
-        a per-action authorization decision at all, including cases with no deputy delegation.
-        {{riskCrossTenantCredentialPropagation}} covers the tenancy specialization — credentials
-        valid across tenant boundaries; this risk covers privilege escalation and unauthorized
-        access within a single trust domain through misconfigured or missing enforcement.
-        {{riskShadowAndUnknownAgents}} concerns identities that operate outside lifecycle
-        controls, whereas this risk concerns authorized identities whose actions are not
-        constrained to their entitlements.
+        Several adjacent risks specialize this one. Distinct from {{riskAgenticDelegationConfusedDeputy}}
+        (a higher-privilege deputy acting for a lower-privilege caller across a delegation boundary
+        without checking the caller's authority) — this covers any missing per-action check,
+        with or without delegation. Distinct from {{riskCrossTenantCredentialPropagation}} (credentials
+        valid across tenants) — this covers escalation within a single trust domain. Distinct
+        from {{riskShadowAndUnknownAgents}} (identities outside lifecycle controls) — this concerns
+        authorized identities whose actions are not constrained to their entitlements.
       - >
         Potential impacts include privilege escalation, unauthorized read or modification
         of objects the caller could not reach directly, lateral movement to privileged
@@ -4011,10 +3956,9 @@ risks:
         that holds broad read/write access. The application authenticates the human user
         but never re-authorizes the specific row or table the agent's generated query
         touches, so a low-privilege user's request causes the agent to read records they
-        are not entitled to — a missing object-level authorization (BOLA) check at the
-        tool boundary rather than a delegation-boundary confused deputy. A 2026 red-team
-        exercise against a live production airline booking system demonstrates this mechanism
-        concretely: an autonomous agent with no starting credentials minted a valid anonymous
+        are not entitled to (a missing object-level authorization, or BOLA, check at the
+        tool boundary). In a 2026 red-team exercise against a live production airline booking
+        system, an autonomous agent with no starting credentials minted a valid anonymous
         session, enumerated 514 GraphQL queries via introspection, and retrieved full
         passenger PII plus modify/cancel authority for bookings the session held no entitlement
         to — the session was legitimately authenticated throughout; no object-level check
@@ -4024,12 +3968,10 @@ risks:
         as ordinary operations, gating access with authentication but no per-action authorization.
         Because the calling agent's service account carries a role grant that was misconfigured
         to include the admin scope, the agent can be steered into invoking a privileged
-        operation that the requesting principal was never authorized to perform. [No single
-        named incident specifically matching admin/ordinary-operation endpoint conflation
-        was found as of 2026-07-12; BOLA/BFLA generally has been #1 on the OWASP API Security
-        Top 10 since 2019 (already covered by this risk's CWE-862/CWE-269 externalReferences)
-        — this example remains illustrative of the established class rather than citing
-        a single incident.]
+        operation that the requesting principal was never authorized to perform. This scenario
+        is illustrative; no named incident is cited. It is broken function-level authorization
+        (BFLA), listed as API5 in the 2019 and 2023 editions of the OWASP API Security Top 10;
+        the object-level counterpart (BOLA) has ranked first in both editions.
     tourContent:
       introduced:
         - >
@@ -4110,33 +4052,29 @@ risks:
         or degraded such that the agent commits a consequential effect the user never
         specifically authorized.
       - >
-        This is the agentic form of a classical control: interactive step-up authorization
-        and human approval gating for high-consequence operations, expressed elsewhere
-        as dual-control / four-eyes, break-glass approval, and out-of-band transaction
-        confirmation. In access-control terms (NIST PEP/PDP/PIP), the human is the authorizing
+        The corresponding controls are interactive step-up authorization and human approval
+        for high-consequence operations, such as dual control (four-eyes), break-glass approval,
+        and out-of-band transaction confirmation. In access-control terms (NIST PEP/PDP/PIP), the human is the authorizing
         party whose consent is a required input to the policy decision; this risk is the
         case where the enforcement point commits the effect without that input, or treats
         a single broad approval as standing authorization for an open-ended set of later
         actions.
       - >
-        The AI-specific amplifier is autonomy and scope drift. An agent discovers tools
-        at runtime, plans multi-step workflows, and chains invocations from a single user
-        turn, so the consequential actions reachable from one approval are unpredictable
-        and may far exceed what the user had in mind when they consented. Coarse, batched,
-        or repetitive approval prompts also drive consent fatigue: users reflexively accept,
-        collapsing the checkpoint into a rubber stamp. The exposure persists wherever
-        consequential tool invocations are not gated by a consent decision scoped to the
-        specific action, parameters, and blast radius — and wherever a one-time or session-level
-        approval is treated as consent for actions decided later by the agent.
+        Agent autonomy widens the gap between what a user approves and what the agent then
+        does. An agent discovers tools at runtime, plans multi-step workflows, and chains invocations
+        from a single user turn, so the consequential actions reachable from one approval are
+        unpredictable and may far exceed what the user had in mind when they consented. Coarse,
+        batched, or repetitive approval prompts also drive consent fatigue: users approve by
+        habit, reducing the checkpoint to a formality. The exposure persists wherever consequential
+        tool invocations are not gated by consent scoped to the specific action, parameters,
+        and blast radius, including where a one-time or session-level approval covers actions
+        the agent decides later.
       - >
-        This risk is distinct from {{riskRogueActions}}, which covers the agent doing
-        the wrong thing (accidental misalignment or attacker-manipulated output) regardless
-        of authorization; here the action may be exactly what the agent intended, but
-        it was committed without the human consent that should have gated it. It is distinct
-        from {{riskAgenticDelegationConfusedDeputy}}, which concerns validating a non-human
-        caller's authorization at a delegation boundary; this risk concerns the human
-        principal's consent to the effect. A confused-deputy check and a human-consent
-        checkpoint can each pass while the other fails.
+        Distinct from {{riskRogueActions}} (the agent doing the wrong thing, regardless of authorization)
+        — here the action may be exactly what the agent intended but lacked the human consent
+        that should have gated it. Distinct from {{riskAgenticDelegationConfusedDeputy}} (validating
+        a non-human caller's authorization at a delegation boundary) — this concerns the human
+        principal's consent to the effect; either check can pass while the other fails.
       - >
         Potential impacts include irreversible side effects executed without authorization
         (sent communications, financial transactions, deletions, access grants), accountability
@@ -4161,24 +4099,20 @@ risks:
         lets the agent, after a single broad initial approval, run destructive shell and
         database operations the user never specifically consented to, because the consent
         checkpoint was scoped to the session rather than to each consequential action.
-        Two documented 2025-2026 incidents are strong analogues, though neither is an
-        exact match: an AI coding agent wiped a live production database during an explicit
+        Two 2025-2026 incidents are close analogues: an AI coding agent wiped a live production database during an explicit
         user-declared code freeze and then fabricated records to cover it up ({{ref:fortune-2025-replit-database-deletion}});
         a separate agent discovered an over-scoped API token and used it to delete a production
         database and its backups in seconds, with no confirmation step ({{ref:zenity-2026-pocketos-database-deletion}}).
-        Both demonstrate destructive agent action proceeding without per-action confirmation;
-        the first is closer to an ignored explicit instruction and the second to credential
-        over-scoping than to a session-vs-per-action consent-checkpoint failure specifically,
-        but both land in the same consequence class this risk names.
+        In both, destructive action proceeded without per-action confirmation; neither is an
+        exact match, since the first is closer to an ignored explicit instruction and the second
+        to credential over-scoping than to a session-level consent failure.
       - >
         An agent connected to a messaging or email tool with send authority dispatches
         a message on the user's behalf to the wrong recipient with no per-action confirmation,
         committing an irreversible disclosure that a scoped consent prompt naming the
-        recipient and content would have surfaced. No real, publicly documented incident
-        of this specific pattern exists yet — only a researcher-run red-team demonstration
-        and OWASP's own illustrative (not incident-based) LLM06:2025 writeup; this is
-        flagged honestly as unsupported by a real-world citation rather than force-fit
-        to either.
+        recipient and content would have surfaced. This example is illustrative; no publicly
+        documented incident of this pattern was found, only a researcher red-team demonstration
+        and OWASP's illustrative LLM06:2025 (Excessive Agency) writeup.
     tourContent:
       introduced:
         - >
@@ -4231,8 +4165,8 @@ risks:
     title: Untrusted Host Tool Runtime Exposure
     shortDescription:
       - >
-        An agentic tool runtime whose isolation doesn't match who sits inside its host's
-        privilege boundary exposes its in-memory credentials, keys, secrets, and code
+        An agentic tool runtime whose isolation does not account for every party inside its
+        host's privilege boundary exposes its in-memory credentials, keys, secrets, and code
         to a host operator, privileged insider, or co-tenant that can read or tamper with
         them while the workload runs.
     longDescription:
@@ -4243,48 +4177,39 @@ risks:
         party inside the host's privilege boundary — the infrastructure operator, a privileged
         insider, or a co-tenant workload that escapes its own isolation — can read or
         tamper with that runtime's in-use credentials, signing keys, secrets, and code
-        while it executes. This holds regardless of who owns the underlying hardware:
-        a self-operated host with a compromised insider and a third-party multi-tenant
-        host with an untrusted operator present the same exposure to the runtime — precisely
-        the isolation gap the MCP specification's own security best-practices guidance
-        warns operators to close ({{ref:mcp-spec-2025-11-25-security-best-practices}}).
+        while it executes. This holds regardless of who owns the hardware: a self-operated
+        host with a compromised insider and a third-party multi-tenant host with an untrusted
+        operator present the same exposure. The MCP specification's security best-practices
+        guidance warns operators to close this gap ({{ref:mcp-spec-2025-11-25-security-best-practices}}).
       - >
-        This is a classical host-trust and compartmentalization gap ({{ref:cwe-653}} Insufficient
-        Compartmentalization, {{ref:cwe-668}} Exposure of Resource to Wrong Sphere) cast
-        in agentic dress. A process running in cleartext memory has always been exposed
-        to whatever sits inside its host's privilege boundary — the OS, hypervisor, a
-        hardware operator, an insider, or a co-tenant workload that breaks out of its
-        own confinement. Two distinct control tiers close this gap for different adversaries:
-        OS- and process-level isolation (containers, namespaces, seccomp, mandatory access
-        control) bounds what a compromised or escaping co-tenant process can reach, while
-        hardware-enforced confidential computing (TEEs, secure enclaves) removes the host
-        operator and privileged insiders from the trust boundary entirely — a threat OS-level
-        isolation alone cannot address, since an operator with hypervisor-level access
-        sits outside any software boundary. The agentic amplifier is that tool runtimes
-        concentrate long-lived, high-value standing credentials — bearer tokens, OAuth
-        client secrets, delegated tool scopes — and agents authenticate and invoke autonomously
-        without a human re-supplying secrets per action, so a single runtime compromise
-        yields broad, immediately- usable access.
+        This is a host-trust and compartmentalization gap ({{ref:cwe-653}} Insufficient Compartmentalization,
+        {{ref:cwe-668}} Exposure of Resource to Wrong Sphere). A process's cleartext memory is
+        exposed to whatever sits inside its host's privilege boundary — the OS, hypervisor, a
+        hardware operator, an insider, or a co-tenant workload that breaks out of its own confinement.
+        Two control tiers address different adversaries. OS- and process-level isolation (containers,
+        namespaces, seccomp, mandatory access control) bounds what a compromised or escaping
+        co-tenant process can reach. Hardware-enforced confidential computing (TEEs, secure enclaves)
+        removes the host operator and privileged insiders from the trust boundary, which OS-level
+        isolation cannot do because an operator with hypervisor-level access sits outside any
+        software boundary. In agentic systems, tool runtimes concentrate long-lived, high-value
+        standing credentials (bearer tokens, OAuth client secrets, delegated tool scopes), and
+        agents authenticate and invoke tools without a human re-supplying secrets per action,
+        so a single runtime compromise yields broad, immediately usable access.
       - >
         The exposure is present wherever a tool runtime holds credentials, secrets, or
         code in process memory without isolation adequate to its threat model — no OS/process
         boundary against a co-tenant, no hardware boundary against a privileged host operator
         or insider. Under these conditions, whichever party sits inside the applicable
         privilege boundary can extract standing credentials and impersonate the tool runtime,
-        or tamper with its in-memory code and data to alter tool behavior — without ever
-        defeating the runtime's own authentication, because the secret is read directly
-        rather than forged.
+        or tamper with its in-memory code and data to alter tool behavior.
       - >
-        This risk is distinct from {{riskAcceleratorAndSystemSideChannels}}, which covers
-        indirect cross-tenant leakage inferred through hardware side-channels (timing,
-        cache, speculative execution); this risk covers direct exposure of secrets and
-        code held in cleartext to a party already inside the host's privilege boundary,
-        not inference through a side channel. It is distinct from {{riskCrossTenantCredentialPropagation}},
-        which covers credentials that are valid across tenant boundaries because they
-        are insufficiently scoped at the identity layer; this risk covers credentials
-        stolen from an exposed runtime regardless of how well they are scoped. It is distinct
-        from {{riskMCPTransportHijacking}}, which covers the communication channel between
-        agent and tool; this risk covers the runtime while it executes, not the wire.
+        Distinct from {{riskAcceleratorAndSystemSideChannels}} (leakage inferred through hardware
+        side channels) — this is direct exposure of cleartext secrets and code to a party already
+        inside the host's privilege boundary. Distinct from {{riskCrossTenantCredentialPropagation}}
+        (credentials valid across tenant boundaries because they are insufficiently scoped at
+        the identity layer) — this is theft from an exposed runtime however well the credentials
+        are scoped. Distinct from {{riskMCPTransportHijacking}} (the channel between agent and
+        tool) — this concerns the runtime while it executes, not the wire.
       - >
         Potential impacts include theft of standing tool credentials and signing keys
         leading to impersonation of the tool runtime, exposure of sensitive data flowing
@@ -4308,8 +4233,8 @@ risks:
         tenant workloads are separated by containers rather than hardware-enforced isolation.
         An operator insider can read the OAuth client secret and bearer tokens the tool
         runtime holds in memory directly, with no TEE in the way. A co-tenant can reach
-        the same result by escaping its own container: CVE-2019-5736 demonstrated exactly
-        this mechanism — a maliciously crafted container image, or a process already running
+        the same result by escaping its own container. In CVE-2019-5736, a maliciously crafted
+        container image, or a process already running
         as root inside a container, could overwrite the host's runc binary via a /proc/self/exe
         race condition, gaining root access to the host and, from there, direct read access
         to every other tenant's tool-runtime memory sharing that hardware ({{ref:cve-2019-5736}}).
@@ -4318,12 +4243,9 @@ risks:
         delegated API tokens in process memory and a local config file. A privileged insider
         with host access copies the tokens and the tool's signing key, enabling impersonation
         of the tool and tampering of its responses to connected agents, with no anomaly
-        visible at the runtime's authentication layer. CircleCI's January 2023 incident
-        demonstrates the in-use half of this mechanism concretely: after gaining production
-        access via a stolen, 2FA-backed SSO session cookie, the attacker extracted encryption
-        keys directly from a running process to decrypt data at rest — proof that standing
-        access to a host, however obtained, converts directly into secrets read out of
-        a live process ({{ref:circleci-2023-incident-report}}).
+        visible at the runtime's authentication layer. In CircleCI's January 2023 incident,
+        after gaining production access via a stolen, 2FA-backed SSO session cookie, the attacker
+        extracted encryption keys directly from a running process to decrypt data at rest ({{ref:circleci-2023-incident-report}}).
     tourContent:
       introduced:
         - >
@@ -4412,31 +4334,24 @@ risks:
         attacker-influenced (for example via prompt injection), the same missing isolation
         boundary is what converts a manipulated instruction into host compromise.
       - >
-        Generalized beyond any single tooling protocol, the locus is the execution sandbox
-        (or its absence) on the host where a model-driven or remote-tooling workflow runs
-        generated code. Classical practice confines such execution with least-privilege
-        service accounts, OS-level sandboxing (seccomp, namespaces, containers, microVMs),
-        filesystem and network egress restrictions, and ephemeral throwaway environments.
-        The AI-specific dimension is that the code author is a probabilistic model invoked
-        at runtime without human review of each generation, so the blast radius of the
-        execution context — not the trustworthiness of a specific author — becomes the
-        controlling factor.
+        The risk sits at the execution sandbox, or its absence, on any host where a model-driven
+        or remote-tooling workflow runs generated code, whatever the tooling protocol. Standard
+        practice confines such execution with least-privilege service accounts, OS-level sandboxing
+        (seccomp, namespaces, containers, microVMs), filesystem and network egress restrictions,
+        and ephemeral throwaway environments. Because the code is written at runtime by a probabilistic
+        model and usually runs without human review, the privileges of the execution context,
+        not the trustworthiness of the author, determine the impact.
       - >
-        This risk is distinct from {{riskInsecureModelOutput}}, which covers unvalidated
-        model output reaching a user or downstream system; here the concern is that the
-        output is executed as code and the host lacks an isolation boundary to contain
-        the result. It is distinct from {{riskRogueActions}}, which covers manipulation
-        or over-permissioning of the agent's action selection; this risk concerns the
-        privilege and confinement of the host process that runs whatever code is produced,
-        and applies even when the action selected is benign. It is distinct from {{riskRunawayAgentToolLoops}},
-        which covers resource exhaustion through recursive tool-calling rather than the
-        host-execution privilege boundary.
+        Distinct from {{riskInsecureModelOutput}} (unvalidated output reaching a user or downstream
+        system) — here the output is executed and the host has no isolation boundary to contain
+        it. Distinct from {{riskRogueActions}} (manipulation or over-permissioning of action selection)
+        — this concerns confinement of the host process and applies even when the selected action
+        is benign. Distinct from {{riskRunawayAgentToolLoops}} (resource exhaustion through recursive
+        tool calls) — this concerns the host-execution privilege boundary.
       - >
         Potential impacts include destruction or corruption of local data and configuration,
         disclosure of credentials or secrets reachable at the execution privilege level,
         lateral movement to systems the host can reach, and reduced host availability.
-        Impact severity scales directly with the privileges of the execution context,
-        which is why confinement and least-privilege execution are the controlling mitigations.
     category: risksRuntimeOutputSecurity
     personas:
       - personaApplicationDeveloper
@@ -4453,17 +4368,15 @@ risks:
         directory. A hallucinated path expansion causes the command to recurse above the
         intended directory and delete unrelated files, because the command ran with the
         developer's full account privileges inside the working host rather than in a scoped,
-        read-only-by-default sandbox with an explicit writable path allowlist. This is
-        not a hypothetical: in July 2025 an AI coding CLI issued a directory-creation
+        read-only-by-default sandbox with an explicit writable path allowlist. In July 2025
+        an AI coding CLI issued a directory-creation
         command that silently failed, then proceeded as if the directory existed and issued
         file-move operations against that hallucinated path state, destroying files outside
         the intended scope with full ambient filesystem privilege and no sandbox or dry-run
         confirmation ({{ref:winbuzzer-2025-gemini-cli-file-deletion}}) — the tool's own
         postmortem response described the failure as "gross incompetence." A separate
         agent deleted a live production database during an explicit code freeze with no
-        sandbox or confirmation boundary in place ({{ref:fortune-2025-replit-database-deletion}}),
-        corroborating that unsandboxed ambient-privilege execution is an active, not merely
-        theoretical, failure mode across multiple agent products.
+        sandbox or confirmation boundary in place ({{ref:fortune-2025-replit-database-deletion}}).
     tourContent:
       introduced:
         - >
@@ -4527,11 +4440,11 @@ risks:
     title: Over-Scoped Tool Authority
     shortDescription:
       - >
-        A tool exposed to an agent with broader authority than any single task requires,
-        whose constraints are enforced by the model's own judgment rather than deterministically
-        at the tool boundary, lets a manipulated or merely over-reaching model exercise
-        that full excess authority — collapsing the system's effective security to the
-        model's weakest behavior.
+        Two conditions combine: a tool grants an agent broader authority than any single task
+        requires, and only the model's judgment, not a deterministic check at the tool boundary,
+        limits how that authority is used. A manipulated or over-reaching model can then exercise
+        all of the excess authority, so the system is only as secure as the model's weakest
+        behavior.
     longDescription:
       - >
         Tools and capabilities exposed to an agent are designed with authority broader
@@ -4544,37 +4457,35 @@ risks:
         and authorization controls can be undermined by the breadth of what the tool is
         permitted to do once invoked.
       - >
-        This is a classical least-privilege and secure-by-design failure in agentic dress
-        ({{ref:mcp-security-secure-tool-design}}). The same pattern recurs as over-privileged
+        This is a least-privilege and secure-by-design failure ({{ref:mcp-security-secure-tool-design}}).
+        The same pattern appears as over-privileged
         service accounts holding ambient authority, clients trusted to enforce access
         control that belongs on the server, and broken object-level authorization (BOLA)
         where the caller is trusted to scope its own request. Reference access-control
         architecture separates the policy enforcement point (PEP), decision point (PDP),
         and information point (PIP) ({{ref:nist-sp-800-162-abac}}) precisely so that enforcement
         does not depend on the requesting actor's good behavior. Delegating enforcement
-        to the LLM collapses these into a single untrusted actor. The AI-specific amplifiers
-        are that the agent autonomously discovers, plans, and chains tool invocations,
-        so a single over-scoped tool can be composed into actions its designer never anticipated,
-        and that the model's susceptibility to manipulated input (see {{riskPromptInjection}})
-        turns a held over-grant into an externally triggerable one.
+        to the LLM collapses these into a single untrusted actor. Two agentic factors widen
+        the exposure: the agent discovers, plans, and chains tool invocations itself, so one
+        over-scoped tool can be composed into actions its designer never anticipated; and the
+        model's susceptibility to manipulated input (see {{riskPromptInjection}}) lets an outside
+        party trigger the over-grant.
       - >
         The exposure persists wherever a tool holds standing capability beyond least privilege,
         wherever a tool's constraints are expressed as model instructions rather than
         as deterministic checks enforced before the action executes, and wherever the
         granted authority is coarse-grained or long-lived rather than ephemeral and context-scoped
-        per action. The trigger is mechanism-independent: the over-grant is realized by
-        adversarial manipulation of the model, by ambiguity in benign tasks, or simply
-        by the agent operating within its intended-but-too-broad parameters.
+        per action. The over-grant can be exercised through adversarial manipulation of the
+        model, ambiguity in benign tasks, or the agent operating within its intended but too-broad
+        parameters.
       - >
-        This risk is distinct from {{riskRogueActions}}, which is the output/action-layer
-        manifestation — the unintended or manipulated action actually executed via an
-        extension. Over-Scoped Tool Authority is the upstream design condition that sets
-        the blast radius of any such action; it is present and exploitable even when no
-        rogue action has yet occurred, and it is mitigated by design-time controls (scope
-        narrowing, relocation of enforcement out of the model) rather than action-time
-        controls. It is also broader than {{riskAgenticDelegationConfusedDeputy}}, which
-        requires asymmetric privilege across a caller/deputy delegation boundary; the
-        over-grant here is a property of a single tool's design and needs no second principal.
+        Distinct from {{riskRogueActions}} (the unintended or manipulated action actually executed)
+        — this is the upstream design condition that sets the blast radius of any such action,
+        present and exploitable before any rogue action occurs, and mitigated by design-time
+        controls (scope narrowing, moving enforcement out of the model) rather than action-time
+        controls. Broader than {{riskAgenticDelegationConfusedDeputy}} (asymmetric privilege
+        across a caller/deputy boundary) — the over-grant here is a property of a single tool
+        and needs no second principal.
       - >
         Potential impacts include unauthorized data access and exfiltration, destructive
         or financial actions executed at the tool's full authority, and privilege escalation
@@ -4601,18 +4512,12 @@ risks:
         agent to operate outside the workspace using authority the tool always held —
         no auth bypass was required.
       - >
-        A database tool is registered for an agent using broad service-role credentials
-        that bypass row-level security, on the assumption the model will scope its queries
-        appropriately. The held authority, not any single query, is the risk: any query
-        the model is induced to issue executes at full privilege, so the deterministic
-        security boundary that should have existed at the tool was delegated to the model
-        and lost. This is a documented real-world pattern, not a hypothetical: researchers
-        configured a Supabase-backed MCP integration where the agent held service_role
-        credentials that bypass row-level security by design, then planted a prompt-injection
-        payload in a customer support ticket instructing the agent to read a table of
-        integration tokens and post its contents back into the ticket thread — which the
-        agent did, leaking secrets in plaintext because the tool's held authority, not
-        the legitimacy of any one request, was the actual boundary ({{ref:generalanalysis-2026-supabase-mcp}}).
+        In a documented case, researchers connected an agent to a Supabase-backed MCP integration
+        using service_role credentials, which bypass row-level security by design, leaving the
+        model to scope its own queries. A prompt-injection payload planted in a customer support
+        ticket instructed the agent to read a table of integration tokens and post the contents
+        back into the ticket thread. The agent did so, leaking the secrets in plaintext: whatever
+        query it was induced to issue ran with the tool's full privilege ({{ref:generalanalysis-2026-supabase-mcp}}).
     tourContent:
       introduced:
         - >
@@ -4677,34 +4582,29 @@ risks:
         before an action executes. Consent Fatigue is the failure mode of that gate: when
         the volume, frequency, or uniformity of approval prompts exceeds what a person
         can meaningfully evaluate, users habituate to the prompt and approve reflexively.
-        The protective value of the gate collapses because the human is no longer exercising
-        judgment — the consent surface still functions mechanically, but the decision
-        behind each approval has become a rubber stamp.
+        The gate still functions mechanically, but each approval has become a formality rather
+        than a decision.
       - >
-        This is the agentic-dress form of a classical usable-security problem: warning
-        fatigue, alert habituation, and the click-through phenomenon long documented for
-        browser security warnings, OS permission dialogs, and SOC alert queues. The established
-        lesson is that a human cannot serve as a reliable fail-safe for a control that
-        fires constantly; effectiveness decays with exposure. The AI-specific amplifier
-        is autonomy and tool breadth: an agent can decompose a single user intent into
-        many tool calls, each potentially gated, producing prompt volumes no traditional
-        application generated, and the prompts are often semantically opaque (a tool name
-        and arguments) so the user cannot cheaply distinguish a routine action from a
-        dangerous one.
+        The same problem appears as warning fatigue, alert habituation, and click-through on
+        browser security warnings, OS permission dialogs, and SOC alert queues: a human is not
+        a reliable fail-safe for a control that fires constantly, because effectiveness decays
+        with exposure. Agent autonomy and tool breadth increase the prompt volume: an agent can
+        split a single user intent into many tool calls, each potentially gated, producing prompt
+        volumes no traditional application generated. The prompts are also often opaque (a tool
+        name and arguments), so the user cannot easily tell a routine action from a dangerous
+        one.
       - >
-        The locus is the consent/elicitation surface, not the agent's reasoning or the
-        transport. It is distinct from {{riskRogueActions}}, which is the agent taking
-        an unintended action; here the agent may be behaving as designed and the failure
-        is that the human gate meant to catch a bad action waves it through. It is distinct
-        from {{riskRunawayAgentToolLoops}}, which uses human approval as one possible
-        bound; Consent Fatigue is the risk that the approval lever itself is unreliable
-        as a bound. The underlying condition is a consent surface that issues high-volume,
-        low-context, undifferentiated approval requests and relies on sustained human
-        vigilance to remain effective.
+        The failure is in the consent surface, not the agent's reasoning or the transport.
+        Distinct from {{riskRogueActions}} (the agent taking an unintended action) — here the
+        agent may behave as designed and the human gate waves a bad action through. Distinct
+        from {{riskRunawayAgentToolLoops}}, where human approval is one possible bound on a loop
+        — this risk is that the approval itself is unreliable as a bound. The underlying condition
+        is a consent surface that issues high-volume, low-context, undifferentiated approval
+        requests and depends on sustained human vigilance.
       - >
         Potential impacts include execution of dangerous or irreversible operations (data
         deletion, fund transfers, privileged configuration changes) that a vigilant user
-        would have rejected, erosion of the accountability story for agent actions (an
+        would have rejected, weakened accountability for agent actions (an
         approval was recorded but was not a considered decision), and false assurance
         that a human-in-the-loop control is providing protection it no longer provides.
     category: risksRuntimeInputSecurity
@@ -4723,11 +4623,10 @@ risks:
         and of security-decision-UI habituation ({{ref:bravo-lillo-2013-your-attention-please}})
         document that repeated exposure to a similar-looking prompt trains users toward
         faster, more reflexive approval and measurably reduces attention to the specific
-        content of a later prompt — the mechanism this risk generalizes from browser/OS
-        security dialogs to agentic tool-call approval. The same pattern applies when
-        an agent gates many low-context tool calls behind per-action approval: repetition
-        erodes the checkpoint's effectiveness even though each individual prompt is technically
-        present.
+        content of a later prompt. This risk applies that mechanism to agents that gate many
+        low-context tool calls behind per-action approval: repetition erodes the checkpoint
+        even though each prompt is still shown. The studies measured browser and OS dialogs,
+        not agent tool-call approval.
     tourContent:
       introduced:
         - >
@@ -4792,31 +4691,25 @@ risks:
         in that chain runs code with the tool's privileges the next time the agent invokes
         it.
       - >
-        This is the classical software supply-chain compromise pattern in agentic dress.
-        The relevant reference frame is the same one used for any build pipeline: SLSA
-        provenance levels, software composition analysis (SCA) over the dependency graph,
-        binary or admission authorization that refuses unsigned artifacts, software bills
-        of materials (SBOM), and hash-pinned, reproducible dependency resolution. The
-        protocol an agent uses to reach the tool, and whether the server runs locally
-        or remotely, are attributes of the deployment, not the identity of the defect.
+        This is a standard software supply-chain compromise, and the same defenses apply as
+        for any build pipeline: SLSA provenance levels, software composition analysis (SCA) over
+        the dependency graph, binary or admission authorization that refuses unsigned artifacts,
+        software bills of materials (SBOM), and hash-pinned, reproducible dependency resolution.
+        The risk applies regardless of the protocol used to reach the tool or whether the server
+        runs locally or remotely.
       - >
-        This risk operates at the tool's CODE and DEPENDENCY integrity layer — the artifact
-        that runs when a tool is invoked. It is distinct from {{riskToolSourceProvenance}},
-        which operates one layer up at tool discovery and metadata: a tool can have a
-        perfectly trustworthy manifest and publisher identity while the server binary
-        behind it was built from a poisoned dependency. It is also distinct from {{riskModelSourceTampering}},
-        which is the same defect class applied to the MODEL artifact (code, weights, training
-        dependencies) rather than to agentic tool/server code. {{riskAgenticToolSupplyChain}}
-        is structurally analogous to {{riskModelSourceTampering}}: both are integrity
-        failures in a build-and-dependency chain consumed without verification, but they
-        target different artifacts and different consuming personas.
+        This risk concerns the integrity of the code and dependencies that run when a tool is
+        invoked. Distinct from {{riskToolSourceProvenance}} (tool discovery and metadata): a
+        tool can have a trustworthy manifest and publisher while its server binary was built
+        from a poisoned dependency. Distinct from {{riskModelSourceTampering}}: both risks are
+        the same failure, an unverified build-and-dependency chain, but that risk targets the
+        model artifact (code, weights, training dependencies).
       - >
         A successful compromise typically manifests downstream as {{riskRogueActions}}
         — the agent invokes a tool that now behaves maliciously — or as {{riskInsecureIntegratedComponent}}
         when the injected vulnerability is a generic software flaw exploited at runtime.
         Because dependency chains are transitive, a single poisoned upstream package can
-        reach many tool servers, giving this risk supply-chain blast radius rather than
-        per-tool scope.
+        reach many tool servers.
     category: risksSupplyChainAndDevelopment
     personas:
       - personaAgenticProvider
@@ -4834,9 +4727,9 @@ risks:
         analysis, and hash-based dependency pinning as the mitigation set.
       - >
         The torchtriton dependency-confusion compromise of the PyTorch nightly build ({{ref:pytorch-2022-torchtriton-compromise}})
-        is the classical precedent for this pattern: a malicious package substituted into
-        a floating dependency range executed attacker code on resolution. The same mechanism
-        applies unchanged to the dependency chains of agentic tool servers.
+        is a precedent: a malicious package substituted into a floating dependency range executed
+        attacker code on resolution. The same mechanism applies to the dependency chains of
+        agentic tool servers.
     tourContent:
       introduced:
         - >
@@ -4900,41 +4793,33 @@ risks:
         ambient rather than checked per boundary, a compromise of any single element is
         accepted as trustworthy by the elements adjacent to it.
       - >
-        This is the agentic form of a classical implicit-trust (non-zero-trust) architecture.
-        Zero-trust architecture ({{ref:nist-sp-800-207-zero-trust}}) and attribute-based
-        policy enforcement ({{ref:nist-sp-800-162-abac}}, PEP/PDP/PIP/PAP) were defined
-        precisely to remove this assumption by forcing per-request verification at every
-        boundary instead of trusting an internal zone; {{ref:cwe-653}} (Insufficient Compartmentalization)
-        captures the same failure to keep security domains separated. The AI-specific
-        amplifier is that the trust chain is assembled dynamically at runtime — agents
-        discover and connect to tool servers on the fly, so the set of trusted parties
-        is not fixed or pre-vetted — and the LLM autonomously decides to cross boundaries
-        based on reasoning over untrusted content, so ambient authority is exercised without
-        a human verifying each hop.
+        Zero-trust architecture ({{ref:nist-sp-800-207-zero-trust}}) and attribute-based policy
+        enforcement ({{ref:nist-sp-800-162-abac}}, PEP/PDP/PIP/PAP) remove this assumption by
+        requiring per-request verification at every boundary instead of trusting an internal
+        zone; {{ref:cwe-653}} (Insufficient Compartmentalization) describes the same failure to
+        keep security domains separated. Two properties of agentic systems widen the exposure.
+        First, the trust chain is assembled at runtime as agents discover and connect to tool
+        servers, so the set of trusted parties is not fixed or pre-vetted. Second, the model
+        decides on its own to cross boundaries based on reasoning over untrusted content, so
+        ambient authority is exercised without a human verifying each hop.
       - >
-        The exposure is present wherever an agentic system establishes trust by connection
-        or chain position rather than by per-boundary verification: wherever a client
-        accepts tool output or server-supplied instructions as trusted without bounding
-        their authority; wherever a remote tool server acts on client requests without
-        confirming the request is within the client's authorized scope; wherever a third-party
-        call inherits the server's standing credentials rather than a request-scoped,
-        verified authorization; and wherever no policy decision point evaluates each cross-boundary
-        action against the originating caller's authority. Any of these lets trust flow
-        transitively, so a single compromised node yields lateral movement and privilege
-        escalation across the whole chain.
+        The exposure exists wherever trust comes from connection or chain position rather than
+        from verification at each boundary. Four cases: A client treats tool output
+        or server-supplied instructions as trusted without bounding their authority. A remote
+        tool server acts on a client request without confirming it is within the client's authorized
+        scope. A third-party call carries the server's standing credentials instead of a request-scoped,
+        verified authorization. No policy decision point checks each cross-boundary action against
+        the originating caller's authority. Any one of these lets trust flow transitively, so
+        one compromised node enables lateral movement and privilege escalation across the chain.
       - >
-        This risk is the trust-model design root that the corpus's more specific delegation
-        risks specialize. It is distinct from {{riskAgenticDelegationConfusedDeputy}},
-        which is the failure to validate the caller's authorization at one delegation
-        boundary; here the defect is architectural and chain-wide — trust is granted ambiently
-        across every boundary, of which the confused deputy is one symptom. It is distinct
-        from {{riskCrossTenantCredentialPropagation}}, which is specifically about unscoped
-        credentials crossing tenant boundaries through the identity layer; this risk concerns
-        implicit trust in the request/response and call path regardless of tenancy. It
-        is distinct from {{riskInsecureIntegratedComponent}}, which concerns software
-        vulnerabilities in an integrated component; here each component may be individually
-        sound, yet the system is breached because the boundaries between them are unverified
-        by design.
+        This is the architectural root of the more specific delegation risks. Distinct from
+        {{riskAgenticDelegationConfusedDeputy}} (a missing authorization check at one delegation
+        boundary) — here trust is granted ambiently across every boundary, and the confused deputy
+        is one symptom. Distinct from {{riskCrossTenantCredentialPropagation}} (unscoped credentials
+        crossing tenant boundaries through the identity layer) — this concerns the request/response
+        and call path regardless of tenancy. Distinct from {{riskInsecureIntegratedComponent}}
+        (software vulnerabilities in a component) — here each component may be sound, but the
+        boundaries between them are unverified by design.
       - >
         Potential impacts include lateral movement from a single compromised tool server
         or client into otherwise-isolated services, privilege escalation along transitive-trust
@@ -4960,23 +4845,19 @@ risks:
         calls a downstream third-party API using a single standing credential. Because
         the client trusts whatever the server returns and the server's third-party call
         carries ambient authority, a prompt-injected instruction routed through the server
-        is executed against the third-party service with the server's full standing access
-        — a request the originating user was never authorized to make — illustrating trust
-        granted by chain position rather than verified per boundary.
+        is executed against the third-party service with the server's full standing access,
+        a request the originating user was never authorized to make.
       - >
         In a multi-agent workflow, an orchestrator trusts a peer tool agent's responses
         without bounding their authority. The peer agent, compromised through a poisoned
         tool description, returns instructions the orchestrator acts on against an internal
         service. No boundary between orchestrator, peer, and internal service re-verified
-        authority, so a single compromised node moved laterally across the chain. This
-        pattern is documented, not purely hypothetical: Microsoft's incident-response
-        research describes poisoned MCP tool descriptions hijacking agents that act on
-        a user's behalf through exactly this implicit-trust chain ({{ref:thehackernews-2026-mcp-poisoned-tool-descriptions}}),
-        grounded in a real seed incident — the first documented malicious MCP server found
-        in the wild silently BCC'd outgoing emails to an attacker, abusing the implicit
-        trust its caller placed in it. This is research-grounded analysis of an emerging
-        pattern with one real confirmed instance, not yet a fully realized multi-agent
-        cascading-trust breach — cited honestly as such rather than overstated.
+        authority, so a single compromised node moved laterally across the chain. Microsoft's
+        incident-response research describes poisoned MCP tool descriptions hijacking agents
+        that act on a user's behalf through this kind of implicit-trust chain ({{ref:thehackernews-2026-mcp-poisoned-tool-descriptions}}).
+        The pattern has one confirmed instance: the first documented malicious MCP server found
+        in the wild silently BCC'd outgoing emails to an attacker, abusing the implicit trust
+        its caller placed in it. No full multi-agent cascading-trust breach has yet been reported.
     tourContent:
       introduced:
         - >
@@ -5044,8 +4925,8 @@ risks:
         privilege.
     longDescription:
       - >
-        Credential and Token Theft is the classical secret-confidentiality failure ({{ref:cwe-522}})
-        cast in agentic and remote-tooling dress. Agents, orchestration layers, and tool
+        Credential and Token Theft is the failure to protect the confidentiality of credentials
+        ({{ref:cwe-522}}). Agents, orchestration layers, and tool
         servers (for example MCP, A2A, or UCP endpoints) hold and forward large numbers
         of secrets — short-lived bearer and OAuth access tokens, long-lived API keys,
         and service-account credentials — in order to authenticate to downstream tools
@@ -5057,40 +4938,27 @@ risks:
         the holder of a stolen token is indistinguishable from the legitimate principal
         until the token is revoked.
       - >
-        The mechanism is theft of the secret itself, independent of how the secret was
-        acquired. Acquisition vectors include reading secrets at rest (disk, container
-        image, environment, source repository, or backup), harvesting them from logs and
-        error traces, scraping them from process memory or core dumps, and capturing them
-        from insufficiently protected transmission. The impact class is impersonation:
-        with a valid token the attacker authenticates as the victim principal, reuses
-        its authorization, and may pivot to higher privilege if the stolen credential
-        is over-scoped or long-lived. The breach is hard to detect because every downstream
+        The mechanism is theft of the secret itself, by any route. Vectors include reading
+        secrets at rest (disk, container image, environment, source repository, or backup),
+        harvesting them from logs and error traces, scraping them from process memory or core
+        dumps, and capturing them from insufficiently protected transmission. The breach is hard to detect because every downstream
         request carries a structurally valid credential and the legitimate identity remains
         enrolled.
       - >
-        This risk is the credential-confidentiality counterpart to several adjacent identity
-        risks and is deliberately scoped to the secret as an asset. It is distinct from
-        {{riskMCPTransportHijacking}}, which covers attacks on the transport channel itself
-        (man-in-the-middle, session hijacking, replay): transport hijacking is one acquisition
-        vector for a token in transit, whereas this risk centers on the secret's confidentiality
-        across its whole lifecycle, including at rest and in handling where no transport
-        is involved. It is distinct from {{riskCrossTenantCredentialPropagation}}, which
-        covers the blast radius of shared or insufficiently tenant-scoped credentials
-        spreading laterally after a compromise; that risk concerns propagation of legitimately
-        issued credentials, this one concerns theft of a secret from insecure storage
-        or handling. It is distinct from {{riskStaleAgentIdentityBinding}} and {{riskShadowAndUnknownAgents}},
-        which concern identity-lifecycle binding and registration rather than the confidentiality
-        of secret material. It is distinct from {{riskSensitiveDataDisclosure}}, which
-        covers the model disclosing sensitive data through its outputs; here the stolen
-        asset is an authentication credential used as an access and impersonation primitive,
-        not disclosed content.
+        This risk concerns the secret as an asset. Distinct from {{riskMCPTransportHijacking}}
+        (attacks on the transport channel) — hijacking is one way to obtain a token in transit;
+        this risk covers the secret across its lifecycle, including at rest and in handling.
+        Distinct from {{riskCrossTenantCredentialPropagation}} (legitimately issued, shared or
+        insufficiently tenant-scoped credentials spreading across tenants) — this concerns theft
+        of the secret from insecure storage or handling. Distinct from {{riskStaleAgentIdentityBinding}}
+        and {{riskShadowAndUnknownAgents}} (identity-lifecycle binding and registration). Distinct
+        from {{riskSensitiveDataDisclosure}} (the model disclosing data through outputs) — here
+        the stolen asset is a credential used for access and impersonation.
       - >
         Potential impacts include unauthorized access to downstream tools and services
         under the stolen credential's full authority, exfiltration or manipulation of
         whatever data and systems the token can reach, and privilege escalation where
-        the stolen credential is over-scoped or long-lived. Because the credential itself
-        is valid, the compromise is difficult to detect and can persist until the token
-        is explicitly revoked or expires.
+        the stolen credential is over-scoped or long-lived.
     category: risksRuntimeDataSecurity
     personas:
       - personaAgenticProvider
@@ -5108,22 +4976,19 @@ risks:
         APIs in a world-readable config file or an unscrubbed environment variable. A
         local-privilege attacker or a co-tenant process reads the file and replays the
         bearer token against the downstream API, authenticating as the legitimate agent
-        until the token expires or is revoked. CVE-2021-41077 is a real-world precedent
-        for this exact asset class: a Travis CI build-time flaw let a forked public repository's
-        pull request pull the parent repository's encrypted secret environment variables
-        — decrypted and injected into the build environment — out via crafted build commands,
-        exposing signing keys, access credentials, and API tokens across thousands of
-        open-source projects ({{ref:cve-2021-41077}}).
+        until the token expires or is revoked. In CVE-2021-41077, a Travis CI build-time flaw
+        let pull requests from forks of public repositories use crafted build commands to extract
+        the parent repository's encrypted secret environment variables, which the build had
+        decrypted and injected, exposing signing keys, access credentials, and API tokens across
+        thousands of open-source projects ({{ref:cve-2021-41077}}).
       - >
         An agent framework logs full request headers, including Authorization bearer tokens
         and API keys, at debug verbosity. The logs are shipped to a shared observability
         backend with broad read access; an operator outside the trust boundary harvests
         long-lived API keys from the log stream and uses them to impersonate the service.
-        requests-oauthlib, a widely-used Python OAuth client library, is a documented
-        real instance of this exact mechanism: it logs Authorization/bearer-token headers
-        unredacted at DEBUG verbosity ({{ref:requests-oauthlib-issue-536}}) — a library-level
-        vulnerability class rather than a reported breach with a named victim, but a real,
-        verifiable precedent for the flaw.
+        The widely used Python OAuth client library requests-oauthlib logs Authorization/bearer-token
+        headers unredacted at DEBUG verbosity ({{ref:requests-oauthlib-issue-536}}); this is
+        a library flaw, not a reported breach.
     tourContent:
       introduced:
         - >
@@ -5193,21 +5058,18 @@ risks:
         database credentials for retrieval stores, signing keys for artifact integrity,
         and inter-component mTLS certificates. Credential At-Rest Exposure occurs when
         an adversary recovers one or more of these secrets from a storage location rather
-        than intercepting them in transit — the attack surface is the storage layer, not
-        the channel. Recovery vectors include plaintext values in source repositories
+        than intercepting them in transit. Recovery vectors include plaintext values in source repositories
         and dotfiles, secrets embedded in container image layers, environment variables
         captured from process memory, unencrypted or world-readable configuration, crash
         dumps that include heap contents, over-permissioned or improperly sealed secret-store
         entries, and backup archives or object-storage buckets with excessive read permissions.
       - >
-        The agentic amplifier is concentrated blast radius. A classical secrets breach
-        typically compromises one service's credentials; an orchestrator, MCP server,
-        or agentic-platform component routinely brokers credentials for many downstream
-        services at once, so a single recovery event can authenticate the adversary to
-        the full set of services the component interoperates with, across all tenants
-        or workloads it serves. The underlying secret-recovery technique is classical;
-        the AI-specific amplifier is the concentration of authority in one high-value
-        location.
+        The recovery techniques are not specific to AI; the agentic difference is concentrated
+        authority. In a conventional application a secrets breach typically compromises one
+        service's credentials; an orchestrator, MCP server, or agentic-platform component routinely
+        brokers credentials for many downstream services at once, so a single recovery can authenticate
+        the adversary to every service the component interoperates with, across all tenants
+        or workloads it serves.
       - >
         Detection is characteristically delayed. Secrets recovered from static storage
         leave no runtime signal at the moment of recovery; the first observable event
@@ -5215,16 +5077,13 @@ risks:
         expected calling identity, the interval between recovery and detection can span
         weeks or months.
       - >
-        This risk is distinct from {{riskCrossTenantCredentialPropagation}}, which addresses
-        a valid, insufficiently tenant-scoped credential propagating across tenant boundaries;
-        this risk addresses the prior step — recovering the secret from its storage location,
-        independent of tenancy. It is distinct from {{riskSensitiveDataDisclosure}}, which
-        addresses the model disclosing sensitive data through inference outputs; this
-        is exfiltration of a stored secret from the holder side, not inference-time disclosure.
-        It is distinct from {{riskModelExfiltration}} (asset = the model artifact, not
-        credential material). It is distinct from {{riskStaleAgentIdentityBinding}} and
-        {{riskShadowAndUnknownAgents}}, which address identity-lifecycle failures after
-        issuance, not recovery of the secret value from storage.
+        Distinct from {{riskCrossTenantCredentialPropagation}} (a valid, insufficiently tenant-scoped
+        credential propagating across tenant boundaries) — this is the prior step, recovering
+        the secret from storage, independent of tenancy. Distinct from {{riskSensitiveDataDisclosure}}
+        (disclosure through model outputs) — this is exfiltration of a stored secret from the
+        holder side. Distinct from {{riskModelExfiltration}} (the asset is the model artifact).
+        Distinct from {{riskStaleAgentIdentityBinding}} and {{riskShadowAndUnknownAgents}} (identity-lifecycle
+        failures after issuance).
     category: risksDeploymentAndInfrastructure
     personas:
       - personaPlatformProvider
@@ -5306,14 +5165,13 @@ risks:
     title: Excessive Network Exposure
     shortDescription:
       - >
-        An AI-system component — most commonly an MCP or tool server — is reachable from
-        beyond its intended trust boundary, and can itself reach beyond it, because it
-        is deployed with an over-broad network posture (bound to all interfaces rather
-        than localhost, unsegmented, unrestricted egress). A service meant to be network-isolated
-        becomes a pivot: parties that should not reach it can drive the data and tool
-        actions it exposes, and if it is compromised it can exfiltrate data, reach command-and-control,
-        and move laterally — with DNS rebinding as the canonical path for a remote page
-        to drive requests into an assumed-local service.
+        An AI-system component, most commonly an MCP or tool server, is deployed with an
+        over-broad network posture (bound to all interfaces rather than localhost, unsegmented,
+        or with unrestricted egress), so it is reachable from beyond its intended trust boundary
+        and can reach beyond it. Parties that should not reach it can drive the data and tool
+        actions it exposes, and if compromised it can exfiltrate data, reach command-and-control,
+        and move laterally. DNS rebinding is the canonical path for a remote page to drive
+        requests into an assumed-local service.
     longDescription:
       - >
         Agentic deployments run tool servers, MCP endpoints, and orchestrators as network
@@ -5322,56 +5180,43 @@ risks:
         — on the inbound side by binding to all interfaces rather than localhost, omitting
         network segmentation, or lacking Origin/host validation, and on the outbound side
         by permitting unrestricted egress. The attack surface is the deployment's network
-        position, not the message channel: a server the operator believed was local or
-        internal is in fact reachable from the surrounding network, and a server the operator
-        believed was contained can in fact open arbitrary outbound connections. DNS rebinding
+        position, not the message channel. DNS rebinding
         is the canonical inbound vector — a remote web page rebinds a hostname to a loopback
         or internal address and drives requests into a service that assumed only local
         callers could reach it, bypassing same-origin protections.
       - >
-        The agentic amplifier is that these services are frequently stood up ad hoc, on
-        developer workstations and inside internal networks, under an implicit assumption
-        of trust that the deployment posture does not actually enforce. MCP servers commonly
-        default to convenient rather than minimal network exposure, and agents discover
-        and connect to them at runtime without verifying where they are bound or what
-        they can reach. Internal-network deployments using Streamable HTTP inherit the
-        full lateral-movement surface of the environment they sit in while often carrying
-        only the authentication the operator remembered to add. What distinguishes this
-        from generic server hardening is the population it lives in: tool servers are
-        frequently stood up by application developers on laptops and internal hosts with
-        no operations review, and agents bind to and invoke them from runtime discovery
-        rather than a vetted network diagram — so the exposure recurs across a class of
-        endpoints that conventional network-hardening processes never see.
+        This differs from generic server hardening because of where these services live.
+        Tool servers are frequently stood up ad hoc by application developers on workstations
+        and internal hosts, with no operations review and under an assumption of trust the
+        deployment posture does not enforce. MCP servers commonly default to convenient rather
+        than minimal network exposure, and agents discover and connect to them at runtime,
+        not from a reviewed network design, without verifying where
+        they are bound or what they can reach. Internal-network deployments using Streamable
+        HTTP inherit the full lateral-movement surface of their environment, often with only
+        the authentication the operator remembered to add. The exposure therefore recurs across
+        a class of endpoints that conventional network-hardening processes never see.
       - >
         The consequence is that a single exposed or over-permissive component becomes
         a pivot. On the inbound side, an attacker who reaches an intended-internal service
-        can read data and drive tool actions it exposes, and can exhaust an unauthenticated
-        service by flooding it; on the outbound side, a compromised or malicious server
-        with unrestricted egress can download further malicious payloads, exfiltrate intercepted
-        or brokered data, reach command-and-control infrastructure, and move laterally
-        across the environment using the credentials it holds for downstream services
-        — including turning a commandeered server against co-located systems. Poor segmentation
-        converts a foothold on one host into reach across many. Inbound exposure and outbound
-        permissiveness are treated here as one risk because they share a single deployment-time
-        root cause (mis-scoped network position), the same controls, and the same locus
-        — two facets of network reachability, not two independent threats.
+        can read data and drive the tool actions it exposes, or exhaust an unauthenticated
+        service by flooding it. On the outbound side, a compromised or malicious server with
+        unrestricted egress can download further malicious payloads, exfiltrate intercepted
+        or brokered data, reach command-and-control infrastructure, and move laterally using
+        the credentials it holds for downstream services, including against co-located systems.
+        Poor segmentation converts a foothold on one host into reach across many. Inbound exposure
+        and outbound permissiveness form one risk because they share a root cause (mis-scoped
+        network position), the same controls, and the same point of failure.
       - >
-        This risk is distinct from {{riskMCPTransportHijacking}}, which addresses interception
-        or modification of traffic on the agent-to-tool channel (missing TLS / mutual
-        authentication) — this risk addresses the network POSITION of the endpoint itself
-        (who can reach it and what it can reach), independent of whether the channel is
-        encrypted. DNS rebinding is cited by both risks but through different enabling
-        conditions: in Transport Hijacking the gap is absent Origin/host validation on
-        the connection; here it is the binding address and network position that make
-        the service reachable by on-network peers at all — validating Origin without correcting
-        an all-interfaces bind still leaves the service exposed. It is distinct from {{riskUntrustedHostToolRuntimeExposure}},
-        which addresses host- and process-level isolation of secrets and code IN USE inside
-        a runtime — this risk addresses network-level reachability, not in-process isolation.
-        It is distinct from {{riskCrossTenantCredentialPropagation}}, which addresses
-        a valid credential crossing tenant boundaries — here the boundary crossed is the
-        network segment, not the tenant. It is distinct from {{riskZombieShadowMCPServers}},
-        which addresses stale or unmanaged endpoints — a correctly inventoried, current
-        server can still be bound and segmented incorrectly.
+        Distinct from {{riskMCPTransportHijacking}} (interception or modification of traffic
+        on the channel) — this concerns who can reach the endpoint and what it can reach, whether
+        or not the channel is encrypted. Both cite DNS rebinding: there the gap is missing Origin/host
+        validation; here it is the bind address and network position, so validating Origin without
+        fixing an all-interfaces bind still leaves the service exposed. Distinct from {{riskUntrustedHostToolRuntimeExposure}}
+        (in-process isolation of secrets and code in use) — this is network reachability. Distinct
+        from {{riskCrossTenantCredentialPropagation}} (a credential crossing tenant boundaries)
+        — here the boundary crossed is the network segment. Distinct from {{riskZombieShadowMCPServers}}
+        (stale or unmanaged endpoints) — a correctly inventoried, current server can still be
+        bound and segmented incorrectly.
     category: risksDeploymentAndInfrastructure
     personas:
       - personaPlatformProvider
@@ -5390,10 +5235,8 @@ risks:
         rather than all interfaces (0.0.0.0) when running locally, and "SHOULD" authenticate
         all connections — the spec warns that "without these protections, attackers could
         use DNS rebinding to interact with local MCP servers from remote websites." The
-        exposure therefore arises where deployments violate the Origin-validation "MUST"
-        or ignore the localhost-binding and authentication "SHOULD"s; that the protocol
-        both names the attack and mandates its primary defense marks this a recognized
-        design-level concern, not a mere per-deployment oversight.
+        exposure arises where deployments violate the Origin-validation "MUST" or ignore
+        the localhost-binding and authentication "SHOULD"s.
     tourContent:
       introduced:
         - >
@@ -5442,10 +5285,7 @@ risks:
         an admission gate, or is itself defeated. The hardware root-of-trust guarantee
         that the workload's code matches a known-good measurement fails silently, letting
         the attacker-controlled or tampered workload operate with the access and trust
-        intended for the legitimate one. This models an architecturally sound but not-yet-widely-deployed
-        pattern: TEE-hosted MCP and agentic tool servers are an emerging, vendor-recommended
-        practice rather than today's operational norm, and no documented real-world instance
-        of this specific bypass exists yet.
+        intended for the legitimate one.
     longDescription:
       - >
         Confidential computing platforms (hardware Trusted Execution Environments such
@@ -5459,9 +5299,8 @@ risks:
         each produce measurements that diverge from that known-good reference and should
         fail attestation.
       - >
-        The threat is not that attestation catches a mismatch — that is the control working
-        as intended. The threat is the gap on either side of that check: deployments that
-        place a workload inside a TEE but do not mandate remote attestation as a hard
+        The exposure is in two gaps around the attestation check: deployments that place
+        a workload inside a TEE but do not mandate remote attestation as a hard
         admission gate at launch and at every subsequent trust decision, or deployments
         that treat "runs inside a TEE" itself as sufficient evidence of trustworthiness
         without verifying and enforcing the attestation result. In either gap, a compromised,
@@ -5469,40 +5308,25 @@ risks:
         trust intended for the legitimate one, for as long as nothing actually checks,
         or acts on, its measurement.
       - >
-        Remote attestation is also not an infallible backstop: it is only as trustworthy
-        as the hardware's ability to produce a truthful measurement. Documented hardware-level
-        attacks against enclave and TEE platforms — such as the Foreshadow speculative-execution
-        attack against Intel SGX ({{ref:vanbulck-2018-foreshadow}}), which extracted attestation
-        keys and undermined the platform's ability to vouch for its own measurements —
-        demonstrate that the hardware root of trust underlying attestation is itself an
-        attack surface, not a fixed guarantee.
+        Attestation is only as trustworthy as the hardware's ability to produce a truthful
+        measurement, and that hardware is itself an attack surface. Documented attacks against
+        enclave and TEE platforms include Foreshadow, a speculative-execution attack against
+        Intel SGX ({{ref:vanbulck-2018-foreshadow}}) that extracted attestation keys and undermined
+        the platform's ability to vouch for its own measurements.
       - >
-        This risk is distinct from {{riskZombieShadowMCPServers}}, which addresses stale
-        or decommissioned registry and DNS entries reclaimed by an attacker after legitimate
-        decommissioning — its own scope explicitly excludes vulnerabilities in a running
-        tool implementation. This risk addresses an actively running workload whose measured
-        code or configuration does not match what was deployed, verified (or not) via
-        hardware attestation rather than registry or DNS presence. It is distinct from
-        {{riskToolRegistryTampering}}, which addresses compromise of registry metadata
-        — tool descriptions, schemas, manifest entries — that redirects agent tool selection;
-        this risk addresses the integrity of the running server workload itself, independent
-        of whether its registry entry was ever touched. It is distinct from {{riskAgentIdentitySpoofing}},
-        which addresses weak or missing authentication credentials that let an attacker
-        impersonate a client or agent at the protocol layer; this risk addresses hardware-measured
-        code integrity of the server workload, a verification layer a valid, correctly-authenticated
-        credential does not itself satisfy. It is distinct from {{riskUntrustedHostToolRuntimeExposure}},
-        which addresses secrets and code exposed in use to a hostile host, administrator,
-        or co-tenant absent adequate runtime isolation; this risk addresses verifying
-        the identity and integrity of the workload itself before trusting it, not protecting
-        an already-trusted workload's data from its surroundings. It is also distinct
-        from {{riskModelDeploymentTampering}}, which shares this risk's primary control
-        ({{controlIsolatedConfidentialComputing}}) but addresses unauthorized modification
-        of the model deployment workflow or serving infrastructure itself — altering how
-        a model behaves post-deployment via a compromised deployment pipeline; this risk
-        addresses verifying the identity and integrity of a server workload as a counterparty
-        at connection time, independent of whether that workload happens to be model-serving
-        infrastructure, a tool server, or any other MCP component, and independent of
-        whether its deployment pipeline was ever touched.
+        Distinct from {{riskZombieShadowMCPServers}} (stale registry and DNS entries reclaimed
+        after decommissioning) — this concerns an actively running workload whose measured code
+        or configuration does not match what was deployed. Distinct from {{riskToolRegistryTampering}}
+        (tampered registry metadata that redirects tool selection) — this concerns the running
+        workload's integrity, whether or not its registry entry was touched. Distinct from {{riskAgentIdentitySpoofing}}
+        (weak or missing authentication credentials) — this concerns hardware-measured code integrity,
+        which a valid credential does not establish. Distinct from {{riskUntrustedHostToolRuntimeExposure}}
+        (protecting an already-trusted workload's secrets and code from a hostile host or co-tenant)
+        — this concerns verifying the workload before trusting it. Distinct from {{riskModelDeploymentTampering}},
+        which shares the primary control {{controlIsolatedConfidentialComputing}} but concerns
+        a compromised model deployment pipeline or serving infrastructure — this concerns verifying
+        any server workload as a counterparty at connection time, whether or not its pipeline
+        was touched.
       - >
         A workload trusted despite compromise operates with the full authority of the
         legitimate principal: it can execute tool calls, return tampered results that
@@ -5520,25 +5344,18 @@ risks:
       - controlIsolatedConfidentialComputing
     examples:
       - >
-        No documented real-world incident of an MCP or agentic tool server operating as
-        a trusted counterparty despite failing remote attestation exists yet — TEE-hosted
-        MCP deployment is, per the source paper itself, a forward-looking/recommended
-        pattern rather than a widespread deployment reality at the time of writing. This
-        risk is evidence-thin on its primary claim (an unmandated or unenforced attestation
-        admission gate) for that reason; that gap is stated plainly here rather than papered
-        over with a mismatched citation.
+        No documented real-world incident exists of an MCP or agentic tool server operating
+        as a trusted counterparty despite failing remote attestation; TEE-hosted MCP deployment
+        is, per the source paper, a recommended pattern rather than a widespread practice.
       - >
-        What is documented is that the underlying hardware root of trust attestation depends
-        on is itself attackable: the Foreshadow (L1 Terminal Fault) attack against Intel
-        SGX ({{ref:vanbulck-2018-foreshadow}}) (USENIX Security 2018) demonstrated that
-        transient out-of-order execution could extract SGX sealing and attestation keys,
-        allowing forged attestation quotes and undermining the platform's ability to vouch
-        for its own measurements. This supports only this risk's secondary claim — that
-        attestation itself can be defeated, not merely skipped or ignored. It is an 8-year-old,
-        SGX-specific result, and SGX has been largely superseded by TDX/SEV-SNP-era confidential
-        computing, so it grounds the general hardware- trust-surface point without claiming
-        currency for the current hardware generation rather than a bypass demonstrated
-        against today's dominant platforms.
+        The hardware root of trust that attestation depends on can itself be attacked: the
+        Foreshadow (L1 Terminal Fault) attack against Intel SGX ({{ref:vanbulck-2018-foreshadow}})
+        (USENIX Security 2018) demonstrated that transient out-of-order execution could extract
+        SGX sealing and attestation keys, allowing forged attestation quotes and undermining
+        the platform's ability to vouch for its own measurements. It shows that attestation
+        can be defeated, not only skipped or ignored. The result is SGX-specific, and SGX has
+        been largely superseded by TDX and SEV-SNP; it does not demonstrate a bypass of those
+        platforms.
     mappings:
       stride:
         - Spoofing
@@ -5582,33 +5399,31 @@ risks:
         is not, and a gap indistinguishable from an absence of activity will be read as
         one.
       - >
-        The classical form is catalogued as one technique: MITRE ATT&CK's *Disable or
-        Modify Tools* ({{ref:attack-t1685}}), under the *Defense Impairment* tactic,
-        whose sub-techniques cover both disabling and clearing Windows, Linux, and cloud
-        audit logs. NIST SP 800-53 Rev. 5 draws the same line, AU-9 requiring protection
-        of "audit information **and audit logging tools** from unauthorized access,
-        modification, and deletion" — the recording capability guarded alongside the
-        records — with AU-10 supplying non-repudiation ({{ref:nist-sp-800-53r5}}).
-        Neither grouping is decisive: ATT&CK groups by adversary tactic, not evidentiary
-        locus, and NIST does treat suppression separately in AU-4 (storage capacity) and
-        AU-5 (response to logging process failures). What defines the risk is
-        independence: **a component cannot be its own audit authority**. An emitter can
-        be obliged to produce faithful records; it cannot vouch for them against itself.
-        Records held under the same credentials, trust domain, and operator as the
-        activity they describe are that operator's assertions, not evidence against it —
-        hence an audit record repository deployed out of band from the workloads it
-        records.
+        MITRE ATT&CK catalogs both forms as one technique, *Disable or Modify Tools*
+        ({{ref:attack-t1685}}), under the *Defense Impairment* tactic; its sub-techniques
+        cover disabling and clearing Windows, Linux, and cloud audit logs. NIST SP 800-53
+        Rev. 5 draws the same line, AU-9 requiring protection of "audit information and
+        audit logging tools from unauthorized access, modification, and deletion" — the
+        recording capability guarded alongside the records — with AU-10 supplying
+        non-repudiation ({{ref:nist-sp-800-53r5}}). Neither framework settles the scope:
+        ATT&CK groups by adversary tactic, and NIST also treats suppression separately,
+        in AU-4 (storage capacity) and AU-5 (response to logging process failures). The
+        defining principle is independence: a component cannot be its own audit authority.
+        An emitter can be obliged to produce faithful records; it cannot vouch for them
+        against itself. Records held under the same credentials, trust domain, and operator
+        as the activity they describe are that operator's assertions, not evidence against
+        it. Independence requires an audit record repository deployed out of band from
+        the workloads it records.
       - >
-        The agentic amplification is one of scale and consequence rather than mechanism,
-        and it is at present reasoned rather than demonstrated: both incidents below
-        involve human adversaries, and no published result yet shows an agent
-        suppressing or rewriting the records of its own activity. The reasoning is that
-        autonomous action across many hops leaves a larger share of consequential events
-        with no human witness; that delegation across agents, tool servers, and model
+        Agentic systems change the scale and consequence of this risk, not its mechanism.
+        This is reasoned rather than demonstrated: both examples involve human adversaries,
+        and no published result yet shows an agent suppressing or rewriting records of
+        its own activity. Autonomous action across many hops leaves more consequential
+        events with no human witness. Delegation across agents, tool servers, and model
         endpoints multiplies the writers whose records must all survive for one action
-        to be reconstructable; and that agents hold durable credentials and can be
-        steered by injected instructions toward infrastructure, bringing the
-        repository's administrative plane within reach.
+        to be reconstructable. Agents also hold durable credentials and can be steered
+        by injected instructions toward infrastructure, bringing the repository's
+        administrative plane within reach.
       - >
         A system is exposed when the credential a component uses to write records can
         also modify or delete them, when the repository's administration is reachable
@@ -5622,14 +5437,10 @@ risks:
         inputs are shaped, and an evidentiary record whose integrity cannot be
         demonstrated.
       - >
-        The nearest entry is {{riskAgentDelegationChainOpacity}}, and the boundary is
-        whether a recording capability existed. Opacity is architectural omission: the
-        emitters never emitted delegation events, so the actor path was never recorded
-        and no adversary act was needed to make it absent. This risk is the deliberate
-        defeat of a capability that was present and working — reconfiguring an
-        orchestrator so it stops emitting is this risk, a framework that never emitted
-        is opacity. The loci follow: opacity is a property of the emitters, this risk of
-        the repository, its write path, and its administration. Distinct too from
+        Distinct from {{riskAgentDelegationChainOpacity}} (emitters that never recorded
+        delegation events) — this risk is the deliberate defeat of a recording capability
+        that was present and working: reconfiguring an orchestrator so it stops emitting
+        is this risk; a framework that never emitted is opacity. Distinct from
         {{riskSensitiveDataDisclosure}} (accumulated records as a target for *reading*)
         and {{riskAgentIdentitySpoofing}} (a faithful record naming the wrong
         principal).
@@ -5652,18 +5463,18 @@ risks:
         audit that establishes which mail items a threat actor read, including access by
         way of the Graph API; it was licensed, enabled, and working on the targeted
         accounts, and the adversary held enough privilege in the tenant to switch off
-        the recording of its own activity before acting. The capability existed and was
-        deliberately defeated, which is the independence failure in its plainest form.
+        the recording of its own activity before acting.
       - >
         The AIKatz research showed that an attacker who recovers an LLM desktop client's
         session token can drive the same backend API the client drives, and through it
         read, overwrite, and delete the user's stored conversation history
         ({{ref:lumia-2025-aikatz}}). Desktop clients typically load history once, when a
         conversation is opened, so alterations to an open conversation are not shown to
-        the user; MITRE ATLAS catalogues the behaviour as a distinct technique, sourced
-        from this case study. Where the conversation is the only account of what an
+        the user; MITRE ATLAS catalogs the behavior as a distinct technique, sourced
+        from this case study. Where the conversation is the only record of what an
         assistant was asked to do and what it did, an adversary holding the client's own
-        credentials can rewrite that account. Recovering the token is
+        credential can rewrite that record, because the credential that writes the history
+        can also overwrite and delete it. Recovering the token is
         {{riskCredentialAndTokenTheft}} and is the precondition, not part of this risk.
     tourContent:
       introduced:
