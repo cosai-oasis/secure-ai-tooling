@@ -266,36 +266,14 @@ def test_main_failure_leaves_stdout_free_of_success_marker(tmp_path, monkeypatch
 
 
 def test_main_does_not_write_into_repo_site_generated():
-    """
-    The hook must not mutate the repository's site/generated/ tree.
-
-    Given: The repository already has a committed persona-site-data.json
-           inside site/generated/
-    When: main([]) is invoked on a clean tree
-    Then: The mtime of site/generated/persona-site-data.json is
-          unchanged — i.e. the hook routed its build into a temp directory
-          rather than touching the committed artifact
-
-    This guards against a regression where a future refactor drops the
-    tempfile.TemporaryDirectory() sandbox and starts overwriting the
-    committed JSON on every commit (which would either trip the pre-commit
-    framework's modify-and-fail detector or silently churn the tree).
-    """
-    committed_json = REPO_ROOT / GENERATED_JSON_REL
-    if not committed_json.exists():
-        pytest.skip(
-            f"Committed {committed_json.relative_to(REPO_ROOT)} is not present; "
-            "cannot assert the hook left it untouched."
-        )
-
-    before = committed_json.stat().st_mtime_ns
+    """Hook must not change the state of REPO_ROOT/site/generated/persona-site-data.json."""
+    target = REPO_ROOT / GENERATED_JSON_REL
+    pre = (target.exists(), target.stat().st_mtime_ns if target.exists() else None)
 
     assert main([]) == 0
 
-    after = committed_json.stat().st_mtime_ns
-    assert before == after, (
-        f"Hook must not touch the committed {committed_json.name}; mtime changed from {before} to {after}"
-    )
+    post = (target.exists(), target.stat().st_mtime_ns if target.exists() else None)
+    assert post == pre, f"hook mutated {target}: sandbox bypassed? pre={pre} post={post}"
 
 
 # ===========================================================================
@@ -322,5 +300,5 @@ Coverage Areas:
 - Non-zero exit + stderr when an input YAML is missing
 - Non-zero exit + stderr on output schema validation failure
 - Failure stdout does not contain the builder's "Wrote ..." success marker
-- Working tree isolation: committed site/generated/ JSON is never touched
+- Working tree isolation: site/generated/ JSON is never touched
 """
