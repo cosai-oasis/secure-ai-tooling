@@ -2241,6 +2241,10 @@ risks:
           input validation and sanitization, verifying model integrity through
           cryptographic signatures, sandboxing model loading processes, and using
           secure-by-default ML tooling that prevents code execution during deserialization.
+    mappings:
+      mitre-atlas:
+        - AML.T0011.000@5.0.1
+        - AML.T0018.002@5.0.1
     externalReferences:
       - type: paper
         id: trailofbits-2021-pickle-exploitation
